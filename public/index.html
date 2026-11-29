@@ -719,6 +719,8 @@ const fmtHC = h => { const m = Math.round(h*6)*10, H = Math.floor(m/60), M = m%6
 /* 일정명에서 숫자와 ':'를 자동으로 빼요 (예: "1:1 면담" → "면담", "19:00 필라테스" → "필라테스") */
 const cleanTitle = t => {
   const c = String(t ?? '')
+    .replace(/(?<![A-Za-z])[AaPp]\.?\s?[Mm]\.?(?![A-Za-z])/g, ' ')                               // am, pm, AM, P.M., 7pm
+    .replace(/(?<![가-힣])(?:오전|오후)(?![가-힣])/g, ' ')                                         // 홀로 남은 오전·오후
     .replace(/(?:(?:오전|오후|아침|저녁|밤|새벽|낮)\s*)?[0-9０-９]+\s*(?:시간(?:\s*반)?|시(?:\s*반)?|분)/g, ' ')                      // "7시 필라테스", "7시반", "2시간" → 시간 표현 제거
     .replace(/[0-9０-９]+\s*(?:회차|번째|주차|교시|차|회|번|명|강|부)(?=[\s,.)\]]|$)/g, ' ')   // "2차 회식" → "회식"
     .replace(/[0-9０-９:：]/g, ' ')
@@ -786,7 +788,7 @@ const SUBJ = [
   {k:'read', name:'독서', c:'#34d399'}, {k:'ai', name:'AI 코딩', c:'#38bdf8'},
   {k:'jp', name:'일본어', c:'#f472b6'}, {k:'en', name:'영어', c:'#a3e635'}
 ];
-const RX_EX = /운동|헬스|피티|\bPT\b|수영|요가|필라테스|러닝|조깅|달리기|마라톤|등산|축구|농구|야구|테니스|배드민턴|탁구|클라이밍|볼링|골프|자전거|크로스핏|스트레칭|gym|workout|swim|run|yoga/i;
+const RX_EX = /운동|헬스|피티|필테|밷민|배드|크핏|클밍|\bPT\b|수영|요가|필라테스|러닝|조깅|달리기|마라톤|등산|축구|농구|야구|테니스|배드민턴|탁구|클라이밍|볼링|골프|자전거|크로스핏|스트레칭|gym|workout|swim|run|yoga/i;
 const RX_ST = /스터디|공부\s*모임|독서\s*모임|북클럽|세미나|강의|수업|학원|과외|회화|레슨|특강|워크숍|study|class|lecture|seminar/i;
 const RX_MEET = /모임|스터디|동아리|약속|회식|파티|만남|미팅|북클럽|meetup/i;
 const categorize = t => RX_EX.test(t) ? 'exercise' : RX_ST.test(t) ? 'study' : 'event';
@@ -1727,7 +1729,10 @@ const NLP = (() => {
 
   function parseLine(line, base){
     if(DROP_RX.test(line)) return {events:[], tasks:[], dropped:1};
-    let s = ' ' + line.replace(/：/g, ':').replace(/[∼〜～–—]/g, '~') + ' ';
+    const ko = (ap, h, mm) => `${/^[Pp]/.test(ap) ? '오후' : '오전'} ${h}${mm ? ':' + mm : '시'} `;
+    let s = ' ' + line.replace(/：/g, ':').replace(/[∼〜～–—]/g, '~')
+      .replace(/(?<![A-Za-z])([AaPp])\.?\s?[Mm]\.?\s*(\d{1,2})(?::(\d{2}))?(?![\d:])/g, (_, ap, h, mm) => ko(ap, h, mm))       // PM 7, am 10:30 (먼저)
+      .replace(/(?<![A-Za-z\d])(\d{1,2})(?::(\d{2}))?\s*([AaPp])\.?\s?[Mm]\.?(?![A-Za-z])/g, (_, h, mm, ap) => ko(ap, h, mm)) + ' ';   // 7pm, 7:30 PM
     const cut = m => { s = s.slice(0, m.index) + ' '.repeat(m[0].length) + s.slice(m.index + m[0].length); };
     const each = (rx, fn) => {
       const g = new RegExp(rx.source, rx.flags.includes('g') ? rx.flags : rx.flags + 'g');
