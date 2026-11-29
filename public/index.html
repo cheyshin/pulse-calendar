@@ -98,7 +98,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:16px;fl
 .cal.compact .day .ev-chip .ab,.day .ev-chip .fl{display:none}
 .cal.compact .day .ev-chip .fl{display:inline}
 .cal.compact .day.other{filter:none;opacity:.75}
-#btnCompact[aria-pressed="true"]{background:#fff;color:#000;border-color:#fff;font-weight:600}
+#btnCompact[aria-pressed="true"],#btnEx[aria-pressed="true"]{background:#fff;color:#000;border-color:#fff;font-weight:600}
 @media (max-width:720px){.cal.compact .day{min-height:64px;padding:5px 3px}.cal.compact .day .ev-chip{font-size:8.5px;letter-spacing:-.04em}}
 @keyframes pop{from{opacity:0;transform:translateZ(-160px) rotateX(-35deg) translateY(20px)}}
 @keyframes grow{from{transform:scaleX(0)}}
@@ -442,21 +442,20 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
 .ex-sum b{color:#fff;font-weight:600}
 .ex-legend{display:flex;flex-wrap:wrap;gap:12px;font-size:11.5px;color:#d4d4d8;margin-bottom:12px}
 .ex-legend span{display:flex;align-items:center;gap:5px}
-.ex-legend i{width:9px;height:9px;border-radius:3px}
+.ex-legend small{color:var(--muted);font-size:10.5px}
 .ex-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) minmax(52px,.7fr);gap:6px}
 .ex-dow{font-size:10.5px;letter-spacing:.12em;color:var(--muted);text-align:center;font-weight:600}
-.ex-day{position:relative;font:inherit;text-align:left;color:#f4f4f5;min-height:92px;padding:7px 8px 7px 20px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.025);cursor:pointer;display:flex;flex-direction:column;gap:3px;min-width:0;transition:border-color .2s}
+.ex-day{position:relative;font:inherit;text-align:left;color:#f4f4f5;min-height:100px;padding:7px 8px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.025);cursor:pointer;display:flex;flex-direction:column;gap:3px;min-width:0;transition:border-color .2s}
 .ex-day:hover,.ex-day:focus-visible{border-color:rgba(255,255,255,.3);outline:none}
 .ex-day .n{font-family:"Space Grotesk",sans-serif;font-size:13px;font-weight:600}
 .ex-day .t{position:absolute;top:7px;right:8px;font-family:"Space Grotesk",sans-serif;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
-.ex-day .bar{position:absolute;left:7px;top:8px;bottom:8px;width:6px;border-radius:4px;background:rgba(255,255,255,.06);display:flex;flex-direction:column-reverse;overflow:hidden}
-.ex-day .bar i{display:block;width:100%;background:var(--c);flex:none}
-.ex-day .tags{display:flex;flex-direction:column;gap:2px;margin-top:auto;min-width:0}
-.ex-day .tags span{font-size:10px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:1px 5px;border-radius:5px;background:color-mix(in srgb,var(--c) 22%,transparent);color:var(--c)}
+.ex-day .ics{display:flex;flex-wrap:wrap;align-items:flex-end;gap:2px 4px;margin-top:auto;min-width:0}
+.ex-ic{display:inline-grid;place-items:center;width:var(--sz);height:var(--sz);color:var(--c);border-radius:30%;background:color-mix(in srgb,var(--c) 16%,transparent);flex:none}
+.ex-ic svg{width:78%;height:78%}
 .ex-day.none{background:transparent}
 .ex-day.none .n{color:var(--dim)}
 .ex-day.future{border-style:dashed}
-.ex-day.future .bar i,.ex-day.future .tags span{opacity:.5}
+.ex-day.future .ex-ic{opacity:.45}
 .ex-day.future .t{color:var(--muted)}
 .ex-day.other{opacity:.35}
 .ex-day.today{box-shadow:0 0 0 1.5px #fff inset}
@@ -470,11 +469,11 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
 .ex-avg small{font-size:10px;color:var(--muted)}
 @media (max-width:720px){
   .ex-grid{gap:3px;grid-template-columns:repeat(7,minmax(0,1fr)) 40px}
-  .ex-day{min-height:58px;padding:4px 3px 4px 11px;border-radius:9px}
-  .ex-day .bar{left:3px;width:4px}
-  .ex-day .t{position:static;font-size:10px}
+  .ex-day{min-height:64px;padding:4px 3px;border-radius:9px}
+  .ex-day .t{position:static;font-size:9.5px}
   .ex-day .n{font-size:11px}
-  .ex-day .tags{display:none}
+  .ex-day .ics{gap:1px}
+  .ex-day .ex-ic{width:calc(var(--sz) * .55);height:calc(var(--sz) * .55)}
   .ex-wk b{font-size:11px}.ex-wk small,.ex-avg small{font-size:8.5px}
   .ex-avg{padding:4px;column-gap:4px;grid-template-columns:4px 1fr}.ex-avg .bar{width:4px}.ex-avg b{font-size:10px}
 }
@@ -540,6 +539,7 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
     </div>
     <div class="hero-right">
       <div class="nav">
+        <button class="btn ghost" id="btnEx" aria-pressed="false" aria-controls="exCal" title="날마다 한 운동을 그림으로 보기">운동 달력</button>
         <button class="btn ghost" id="btnCompact" aria-pressed="false" title="칸을 촘촘하게 하고 일정 이름을 줄이지 않고 전부 보기">한눈에</button>
         <button class="icon-btn" id="prev" aria-label="이전 달"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg></button>
         <button class="icon-btn" id="next" aria-label="다음 달"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg></button>
@@ -564,14 +564,14 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
         </div>
         <div class="grid" id="grid"></div>
       </div>
-      <section class="panel ex-cal" id="exCal" aria-labelledby="exTitle">
+      <section class="panel ex-cal" id="exCal" aria-labelledby="exTitle" hidden>
         <div class="ex-head">
           <h3 id="exTitle">운동 달력</h3>
           <div class="ex-sum" id="exSum"></div>
         </div>
         <div class="ex-legend" id="exLegend"></div>
         <div class="ex-grid" id="exGrid"></div>
-        <p class="dl-note">이동 시간은 빼고 운동한 시간만 셌어요. 오늘 이후 날짜(흐린 칸)는 예정이에요. 오른쪽 칸은 그 주(월–일) 합계, 맨 아래 줄은 이 달 요일별 평균이에요.</p>
+        <p class="dl-note">그림이 클수록 오래 운동한 날이에요(2시간 이상이면 가장 크게). 이동 시간은 빼고, 수영은 1시간에 45분 · 필라테스는 50분만 실제 운동으로 셌어요. 오늘 이후(점선 칸)는 예정. 오른쪽 칸은 그 주(월–일) 하루 평균, 맨 아래 줄은 이 달 요일별 평균이에요.</p>
       </section>
     </div>
 
@@ -1420,6 +1420,8 @@ function render(dir = 0){
   grid.innerHTML = html;
   $('#cal').classList.toggle('compact', !!S.settings.compact);
   $('#btnCompact').setAttribute('aria-pressed', String(!!S.settings.compact));
+  $('#exCal').hidden = !S.settings.showEx;
+  $('#btnEx').setAttribute('aria-pressed', String(!!S.settings.showEx));
   renderTasks();
   renderDaily();
   renderExercise();
@@ -1836,16 +1838,28 @@ function renderDaily(){
 }
 ['#dailyList', '#readList'].forEach(sel => $(sel).addEventListener('click', e => { const b = e.target.closest('[data-r]'); if(b) toggleDaily(b.dataset.r, b.dataset.d); }));
 
-/* ---------- 운동 달력: 날마다 한 운동(타임라인의 운동·수영 칸, 이동 제외)을 종목별 막대 + 시간으로 ---------- */
+/* ---------- 운동 달력: 날마다 한 운동을 종목별 그림으로 (그림 크기 = 실제 운동 시간), 이동 시간 제외 ----------
+   eff: 일정 1시간 중 실제로 운동하는 비율 (수영 45분, 필라테스 50분) */
+const SP_SVG = {
+  swim: '<circle cx="17.5" cy="6" r="2.2"/><path d="M4 12.5l4.5-3.5 3.5 2.5 3-2.5"/><path d="M2 16.5c1.7 0 1.7-1.3 3.3-1.3s1.7 1.3 3.4 1.3 1.6-1.3 3.3-1.3 1.7 1.3 3.3 1.3 1.7-1.3 3.4-1.3 1.6 1.3 3.3 1.3"/><path d="M2 20.5c1.7 0 1.7-1.3 3.3-1.3s1.7 1.3 3.4 1.3 1.6-1.3 3.3-1.3 1.7 1.3 3.3 1.3 1.7-1.3 3.4-1.3 1.6 1.3 3.3 1.3"/>',
+  bad: '<ellipse cx="8.5" cy="8.5" rx="4.6" ry="5.8" transform="rotate(-45 8.5 8.5)"/><path d="M5.5 8.5h6M8.5 5.5v6"/><path d="M11.8 11.8l5.6 5.6"/><path d="M17 3.5l3.5 3.5-2.2 1.2-2.5-2.5z"/><path d="M15.8 5.7l-1.6 1.6 2.5 2.5 1.6-1.6"/>',
+  pil: '<circle cx="5" cy="9" r="2"/><path d="M7 10.5l5 2 7-1.5"/><path d="M12 12.5l-1.5 7M19 11l2 8"/><path d="M3 20.5h19"/>',
+  yoga: '<circle cx="12" cy="4" r="2"/><path d="M12 6.5v7"/><path d="M12 8.5l-5-4M12 8.5l5-4"/><path d="M12 13.5l-4 5h8l-4-5"/>',
+  gym: '<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>',
+  run: '<circle cx="15" cy="4" r="2"/><path d="M13.5 7.5l-3 5 4 2.5-1.5 6"/><path d="M10.5 12.5l-4.5-.5"/><path d="M13.5 7.5l3.5 3 3-.5"/><path d="M10.5 15l-3 5"/>',
+  etc: '<path d="M13 2.5L5 13.5h6l-1 8 8-11h-6z"/>'
+};
 const SPORTS = [
-  {k:'swim', name:'수영', c:'#38bdf8', rx:/수영|swim/i},
-  {k:'bad', name:'배드민턴', c:'#facc15', rx:/배드민턴|밷민|배드/},
-  {k:'pil', name:'필라테스·요가', c:'#f472b6', rx:/필라테스|필테|요가|yoga|스트레칭/i},
-  {k:'gym', name:'헬스·PT', c:'#ff8a3d', rx:/헬스|피티|\bPT\b|웨이트|gym|크로스핏|크핏/i},
-  {k:'run', name:'러닝', c:'#a3e635', rx:/러닝|조깅|달리기|마라톤|run/i},
-  {k:'etc', name:'기타', c:'#c084fc', rx:/[\s\S]/}
+  {k:'swim', name:'수영', c:'#38bdf8', eff:45/60, rx:/수영|swim/i},
+  {k:'bad', name:'배드민턴', c:'#facc15', eff:1, rx:/배드민턴|밷민|배드/},
+  {k:'pil', name:'필라테스', c:'#f472b6', eff:50/60, rx:/필라테스|필테|pilates/i},
+  {k:'yoga', name:'요가·스트레칭', c:'#e879f9', eff:1, rx:/요가|yoga|스트레칭/i},
+  {k:'gym', name:'헬스·PT', c:'#ff8a3d', eff:1, rx:/헬스|피티|\bPT\b|웨이트|gym|크로스핏|크핏/i},
+  {k:'run', name:'러닝', c:'#a3e635', eff:1, rx:/러닝|조깅|달리기|마라톤|run/i},
+  {k:'etc', name:'기타', c:'#c084fc', eff:1, rx:/[\s\S]/}
 ];
 const sportOf = t => SPORTS.find(s => s.rx.test(t));
+const spIcon = (p, px) => `<span class="ex-ic" style="--c:${p.c};--sz:${px}px" title="${p.name} 실제 ${fmtH(p.h)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SP_SVG[p.k]}</svg></span>`;
 function exDay(k){
   const by = {};
   for(const s of timeline(k).slots){
@@ -1853,13 +1867,15 @@ function exDay(k){
     const sp = s.cat === 'swim' ? SPORTS[0] : sportOf(s.label);
     by[sp.k] = (by[sp.k] || 0) + 1/SPH;
   }
-  const parts = SPORTS.filter(s => by[s.k]).map(s => ({...s, h:by[s.k]}));
+  const parts = SPORTS.filter(s => by[s.k]).map(s => ({...s, sched:by[s.k], h:by[s.k]*s.eff}));
   return {parts, total: parts.reduce((a, p) => a + p.h, 0)};
 }
 const fmtS = h => { const m = Math.round(h*60), H = Math.floor(m/60), M = m%60; return H && M ? `${H}h${M}m` : H ? `${H}h` : `${M}m`; };
+const icPx = h => Math.round(16 + 24 * Math.min(1, h / 2));     // 그림 크기: 0분 16px → 2시간 이상 40px
 function renderExercise(){
+  if(!S.settings.showEx) return;
   const y = view.getFullYear(), m = view.getMonth(), first = new Date(y, m, 1), last = new Date(y, m+1, 0);
-  const tk = keyOf(today), SCALE = 3;                    // 막대 높이: 3시간 = 꽉 참
+  const tk = keyOf(today);
   const dowSum = Array(7).fill(0), dowCnt = Array(7).fill(0), used = new Set();
   let monthDone = 0, monthPlan = 0, rows = '';
   for(let w = monday(first); w <= last; w = addDays(w, 7)){
@@ -1870,21 +1886,19 @@ function renderExercise(){
       if(inM){ dowSum[d.getDay()] += ex.total; dowCnt[d.getDay()]++; if(k <= tk) monthDone += ex.total; else monthPlan += ex.total; }
       ex.parts.forEach(p => used.add(p.k));
       const cls = ['ex-day', inM ? '' : 'other', k > tk ? 'future' : '', k === tk ? 'today' : '', ex.total ? '' : 'none'].filter(Boolean).join(' ');
-      const bar = ex.parts.map(p => `<i style="--c:${p.c};height:${Math.min(100, p.h/SCALE*100).toFixed(1)}%" title="${p.name} ${fmtH(p.h)}"></i>`).join('');
-      const tags = ex.parts.map(p => `<span style="--c:${p.c}">${esc(p.name.split('·')[0])} ${fmtS(p.h)}</span>`).join('');
-      cells += `<button type="button" class="${cls}" data-k="${k}" aria-label="${d.getMonth()+1}월 ${d.getDate()}일 운동 ${ex.total ? ex.parts.map(p => p.name + ' ' + fmtH(p.h)).join(', ') : '없음'}">
+      cells += `<button type="button" class="${cls}" data-k="${k}" aria-label="${d.getMonth()+1}월 ${d.getDate()}일 운동 ${ex.total ? ex.parts.map(p => `${p.name} 실제 ${fmtH(p.h)}`).join(', ') : '없음'}">
         <span class="n">${d.getDate()}</span><span class="t">${ex.total ? fmtS(ex.total) : ''}</span>
-        <span class="bar">${bar}</span><span class="tags">${tags}</span></button>`;
+        <span class="ics">${ex.parts.map(p => spIcon(p, icPx(p.h))).join('')}</span></button>`;
     }
-    rows += cells + `<div class="ex-wk"><small>주 합계</small><b>${wk ? fmtS(wk) : '–'}</b></div>`;
+    rows += cells + `<div class="ex-wk"><small>일평균</small><b>${wk ? fmtS(wk/7) : '–'}</b></div>`;
   }
   const order = [1,2,3,4,5,6,0], avg = i => dowSum[i]/(dowCnt[i]||1), mx = Math.max(0.01, ...order.map(avg));
   const avgRow = order.map(i => `<div class="ex-avg"><span class="bar"><i style="height:${(avg(i)/mx*100).toFixed(1)}%"></i></span><b>${avg(i) ? fmtS(avg(i)) : '–'}</b><small>${DOW[i]} 평균</small></div>`).join('');
-  const weeks = Math.ceil((last.getDate() + (first.getDay()+6)%7) / 7);
-  $('#exGrid').innerHTML = order.map(i => `<span class="ex-dow">${DOW[i]}</span>`).join('') + '<span class="ex-dow">합계</span>'
-    + rows + avgRow + `<div class="ex-wk"><small>주 평균</small><b>${fmtS((monthDone + monthPlan)/weeks)}</b></div>`;
-  $('#exLegend').innerHTML = SPORTS.filter(s => used.has(s.k)).map(s => `<span><i style="background:${s.c}"></i>${s.name}</span>`).join('');
-  $('#exSum').innerHTML = `<span>${m+1}월 한 운동 <b>${fmtH(monthDone)}</b></span>${monthPlan ? `<span>남은 예정 <b>${fmtH(monthPlan)}</b></span>` : ''}`;
+  const nd = last.getDate(), dayAvg = (monthDone + monthPlan) / nd;
+  $('#exGrid').innerHTML = order.map(i => `<span class="ex-dow">${DOW[i]}</span>`).join('') + '<span class="ex-dow">주 일평균</span>'
+    + rows + avgRow + `<div class="ex-wk"><small>이 달 일평균</small><b>${fmtS(dayAvg)}</b></div>`;
+  $('#exLegend').innerHTML = SPORTS.filter(s => used.has(s.k)).map(s => `<span>${spIcon({...s, h:0}, 18)}${s.name}${s.eff < 1 ? `<small>1시간 = ${Math.round(s.eff*60)}분</small>` : ''}</span>`).join('');
+  $('#exSum').innerHTML = `<span>${m+1}월 한 운동 <b>${fmtH(monthDone)}</b></span><span>하루 평균 <b>${fmtH(dayAvg)}</b></span>${monthPlan ? `<span>남은 예정 <b>${fmtH(monthPlan)}</b></span>` : ''}`;
 }
 $('#exGrid').addEventListener('click', e => { const b = e.target.closest('.ex-day'); if(b) openDay(b.dataset.k); });
 $('#dPrev').onclick = () => { dailyWeek = addDays(dailyWeek, -7); renderDaily(); };
@@ -1908,6 +1922,7 @@ $('#grid').addEventListener('click', e=>{ const b = e.target.closest('.day'); if
 $('#freeList').addEventListener('click', e=>{ const b = e.target.closest('.free-item'); if(b) openDay(b.dataset.k); });
 $('#guard').addEventListener('click', e=>{ const b = e.target.closest('[data-k]'); if(b) openDay(b.dataset.k); });
 $('#btnCompact').onclick = () => { S.settings.compact = !S.settings.compact; save(); render(); };
+$('#btnEx').onclick = () => { S.settings.showEx = !S.settings.showEx; save(); render(); if(S.settings.showEx) $('#exCal').scrollIntoView({behavior: reduced ? 'auto' : 'smooth', block:'start'}); };
 $('#prev').onclick = () => { view = new Date(view.getFullYear(), view.getMonth()-1, 1); render(-1); };
 $('#next').onclick = () => { view = new Date(view.getFullYear(), view.getMonth()+1, 1); render(1); };
 $('#btnToday').onclick = () => { const d = view < today ? 1 : -1; view = new Date(today.getFullYear(), today.getMonth(), 1); render(d); openDay(keyOf(today)); };
