@@ -364,7 +364,7 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
     <div class="actions">
       <span class="user-chip" id="userChip" hidden><i id="syncDot" title="저장 상태"></i><span id="userName"></span><button id="btnLogout">로그아웃</button></span>
       <button class="btn" id="btnToday">오늘</button>
-      <button class="btn" id="btnPhoto">📷 사진으로 추가</button>
+      <button class="btn" id="btnPhoto" hidden>📷 사진으로 추가</button>
       <button class="btn primary" id="btnAdd">+ 일정</button>
       <button class="btn naver" id="btnImport">N <span class="full">네이버 캘린더 가져오기</span><span class="short">가져오기</span></button>
     </div>
@@ -1416,6 +1416,7 @@ function startApp(){
   $('#userName').textContent = session.guest ? '둘러보기 모드' : session.id;
   $('#btnLogout').textContent = session.guest ? '로그인' : '로그아웃';
   $('#syncDot').hidden = session.guest;
+  $('#btnPhoto').hidden = !session.photo;   // photo import only when the server has an AI key
   taskWeek = null;
   render();
 }
