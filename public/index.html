@@ -79,6 +79,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:16px;fl
 .day .pct{font-size:10px;font-weight:700;color:hsl(var(--h),85%,66%);opacity:.9}
 .day.today .num{background:#fff;color:#000;border-radius:999px;padding:0 8px;margin-left:-4px}
 .day.other{filter:grayscale(1) brightness(.4)}
+.day.thisweek{border-color:rgba(255,255,255,.22)}
 .day .titles{margin-top:5px;margin-bottom:4px;display:flex;flex-direction:column;gap:2px;min-width:0}
 .day .ev-chip{display:block;font-size:10.5px;font-weight:600;line-height:1.3;color:#f4f4f5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:1px 5px;border-radius:5px;background:rgba(0,0,0,.32);border-left:2.5px solid var(--c)}
 .day .ev-chip b{font-weight:700;margin-right:4px;color:#fff;font-variant-numeric:tabular-nums;opacity:.9}
@@ -215,12 +216,29 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:none;border-ra
 .blk.travel{background:repeating-linear-gradient(135deg,#71717a 0 6px,#52525b 6px 12px);color:#f4f4f5;box-shadow:none}
 .blk.prep{background:#a1a1aa;color:#18181b;box-shadow:none}
 .blk.tiny{font-size:9.5px;line-height:1;padding:0 6px}
-.blk.tiny small{display:none}
+.blk.tiny small{margin-left:4px;font-size:9px;opacity:.85}   /* 짧은 칸(이동 20분 등)도 시간 병기 */
+.blk.travel small,.blk.prep small{opacity:.9}
 .blk.rec{background:transparent;color:var(--c);border:1.5px dashed var(--c);box-shadow:none;font-weight:600}
 .blk.rec::before{content:"";position:absolute;inset:0;background:var(--c);opacity:.1}
 .now{position:absolute;left:0;right:0;height:2px;background:#ff4d4d;box-shadow:0 0 10px #ff4d4d;z-index:2}
 .now::before{content:"";position:absolute;left:-1px;top:-3px;width:8px;height:8px;border-radius:50%;background:#ff4d4d}
 @keyframes slideIn{from{opacity:0;transform:translateX(16px)}}
+.blk.rest{background:color-mix(in srgb,#2dd4bf 80%,transparent);color:#042f2e}
+.tl-wrap{position:relative}
+.tl-track{cursor:crosshair;user-select:none;-webkit-user-select:none}
+.tl-ghost{position:absolute;left:4px;right:4px;z-index:3;border-radius:7px;border:1.5px dashed #fff;background:rgba(255,255,255,.12);color:#fff;font-size:11px;font-weight:650;padding:3px 8px;pointer-events:none;font-variant-numeric:tabular-nums;min-height:16px}
+.tl-pop{position:absolute;left:0;right:0;box-sizing:border-box;z-index:5;display:grid;gap:8px;padding:12px;border-radius:14px;background:rgba(24,24,28,.96);border:1px solid var(--line-2);box-shadow:0 18px 50px -12px rgba(0,0,0,.8);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);animation:slideIn .3s var(--ease)}
+.tl-pop[hidden]{display:none}
+.tl-pop input{width:100%;min-width:0;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:inherit;font:inherit;font-size:13px}
+.tl-pop input:focus{outline:none;border-color:var(--line-2)}
+.tp-row{display:flex;align-items:center;gap:6px;color:var(--muted)}
+.tp-row input{flex:1 1 0;padding:7px 6px;font-size:12.5px}
+.tp-q{display:flex;flex-wrap:wrap;gap:5px}
+.tp-q button{font:inherit;font-size:11.5px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer}
+.tp-q button:hover{color:#fff;border-color:var(--line-2)}
+.tp-q button.rest{color:#2dd4bf;border-color:rgba(45,212,191,.45)}
+.tp-act{display:flex;justify-content:flex-end;gap:6px}
+.tl-hint{margin:8px 0 0;font-size:11px;color:var(--dim)}
 .tl-legend{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:12px;font-size:11px;color:var(--muted)}
 .tl-legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .tl-legend i.dash{background:transparent!important;border:1.5px dashed currentColor}
@@ -542,7 +560,20 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
     <div class="m-right">
       <div class="tl-head"><p class="sec-title">TIMELINE 05–21</p><label class="chk"><input type="checkbox" id="recToggle"> 공부 추천 보기</label></div>
       <div class="allday" id="allDay"></div>
-      <div class="tl" id="tl"></div>
+      <div class="tl-wrap">
+        <div class="tl" id="tl"></div>
+        <form class="tl-pop" id="tpForm" hidden>
+          <div class="tp-row">
+            <input type="time" id="tpStart" step="600" aria-label="시작 시간" required>
+            <span>–</span>
+            <input type="time" id="tpEnd" step="600" aria-label="종료 시간" required>
+          </div>
+          <input type="text" id="tpTitle" maxlength="60" placeholder="이 시간에 할 일 (예: 휴식, 양재 약속)" aria-label="일정 이름" required>
+          <div class="tp-q"><button type="button" data-q="휴식" class="rest">휴식</button><button type="button" data-q="독서">독서</button><button type="button" data-q="AI 코딩">AI 코딩</button><button type="button" data-q="일본어 공부">일본어</button><button type="button" data-q="영어 공부">영어</button></div>
+          <div class="tp-act"><button type="button" class="btn" id="tpCancel">취소</button><button type="submit" class="btn primary">추가</button></div>
+        </form>
+      </div>
+      <p class="tl-hint">타임라인을 클릭하면 1시간, 마우스로 끌면 원하는 길이만큼 일정이 들어가요</p>
       <div class="tl-legend">
         <span><i style="background:#6b7cff"></i>일정</span>
         <span><i style="background:#ff8a3d"></i>운동</span>
@@ -551,6 +582,7 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
         <span><i style="background:#f2c94c"></i>식사(자동)</span>
         <span><i style="background:repeating-linear-gradient(135deg,#71717a 0 3px,#52525b 3px 6px)"></i>이동</span>
         <span><i style="background:#a1a1aa"></i>준비</span>
+        <span><i style="background:#2dd4bf"></i>휴식</span>
         <span style="color:#8b8b93"><i class="dash"></i>추천 공부</span>
       </div>
       <div class="rec-box" id="recBox"></div>
@@ -751,7 +783,7 @@ function buildIndex(){
     while(day < e && guard++ < 60){
       const next = addDays(day,1);
       const cs = Math.max(s, day), ce = Math.min(e, next);
-      if(ce > cs){ const b = get(keyOf(day)); b.items.push({ev, s:new Date(cs), e:new Date(ce)}); b.iv.push([cs,ce]); }
+      if(ce > cs){ const b = get(keyOf(day)); b.items.push({ev, s:new Date(cs), e:new Date(ce)}); if(!isRest(ev.title)) b.iv.push([cs,ce]); }   // 휴식은 바쁨에 넣지 않음
       day = next;
     }
   }
@@ -781,8 +813,11 @@ const T0 = 5, T1 = 21, NS = (T1-T0)*SPH;
 const CAT = {
   event:{name:'일정', c:'#6b7cff'}, exercise:{name:'운동', c:'#ff8a3d'}, study:{name:'공부 모임', c:'#c77dff'},
   swim:{name:'수영', c:'#ff8a3d'}, meal:{name:'식사', c:'#f2c94c'},
-  travel:{name:'이동', c:'#71717a'}, prep:{name:'준비', c:'#a1a1aa'}
+  travel:{name:'이동', c:'#71717a'}, prep:{name:'준비', c:'#a1a1aa'},
+  rest:{name:'휴식', c:'#2dd4bf'}
 };
+/* 휴식: 개인 시간으로 계산(바쁨에 안 들어가고 빈 시간에 포함), 이동·준비 시간 없음 */
+function isRest(t){ return /휴식|쉬기|쉬는\s*시간|낮잠|휴게|멍\s*때리기|힐링|(?<![A-Za-z])(?:rest|break|nap)(?![A-Za-z])/i.test(t); }
 const SUBJ = [
   {k:'read', name:'독서', c:'#34d399'}, {k:'ai', name:'AI 코딩', c:'#38bdf8'},
   {k:'jp', name:'일본어', c:'#f472b6'}, {k:'en', name:'영어', c:'#a3e635'}
@@ -790,10 +825,13 @@ const SUBJ = [
 const RX_EX = /운동|헬스|피티|필테|밷민|배드|크핏|클밍|\bPT\b|수영|요가|필라테스|러닝|조깅|달리기|마라톤|등산|축구|농구|야구|테니스|배드민턴|탁구|클라이밍|볼링|골프|자전거|크로스핏|스트레칭|gym|workout|swim|run|yoga/i;
 const RX_ST = /스터디|공부\s*모임|독서\s*모임|북클럽|세미나|강의|수업|학원|과외|회화|레슨|특강|워크숍|study|class|lecture|seminar/i;
 const RX_MEET = /모임|스터디|동아리|약속|회식|파티|만남|미팅|북클럽|meetup/i;
-const categorize = t => RX_EX.test(t) ? 'exercise' : RX_ST.test(t) ? 'study' : 'event';
+const categorize = t => isRest(t) ? 'rest' : RX_EX.test(t) ? 'exercise' : RX_ST.test(t) ? 'study' : 'event';
 /* ---------- '모임' 판별: 운동이 아니면서 사람 이름 · 지역 · 학교 · 만남 관련 말이 있으면 모임 ---------- */
 const RX_SOCIAL = /모임|스터디|동아리|약속|회식|파티|만남|미팅|북클럽|meetup|생일|생파|번개|뒤풀이|송년회|신년회|동창|동기|동문|데이트|결혼식|돌잔치|집들이|브런치|커피|카페|맛집|술자리|한잔|밥약|(?<![가-힣])밥(?![가-힣])|(?<![가-힣])(?:점심|저녁)(?![가-힣])/i;
-const REGIONS = '강남|송파|서초|강동|강서|마포|용산|종로|성동|광진|동대문|성북|강북|도봉|노원|은평|서대문|양천|구로|금천|영등포|동작|관악|중랑|홍대|신촌|이태원|성수|건대|잠실|판교|분당|일산|수원|인천|부산|대전|대구|광주|제주|여의도|압구정|청담|신사|합정|연남|망원|을지로|명동|광화문|종각|혜화|대학로|왕십리|사당|신림|선릉|역삼|삼성동|교대|용인|하남|위례|문정|가락|천호|목동|상암|노량진|이촌|한남|성남|고양|안양|부천|김포|광명|서울|경기|가로수길|익선동|서촌|북촌|연희|이대|안국|코엑스';
+const REGIONS = '강남|송파|서초|강동|강서|마포|용산|종로|성동|광진|동대문|성북|강북|도봉|노원|은평|서대문|양천|구로|금천|영등포|동작|관악|중랑|홍대|신촌|이태원|성수|건대|잠실|판교|분당|일산|수원|인천|부산|대전|대구|광주|제주|여의도|압구정|청담|신사|합정|연남|망원|을지로|명동|광화문|종각|혜화|대학로|왕십리|사당|신림|선릉|역삼|삼성동|교대|용인|하남|위례|문정|가락|천호|목동|상암|노량진|이촌|한남|성남|고양|안양|부천|김포|광명|서울|경기|가로수길|익선동|서촌|북촌|연희|이대|안국|코엑스'
+  + '|양재|도곡|대치|개포|수서|일원|논현|신논현|학동|방배|반포|서래마을|고속터미널|고터|내방|이수|상도|흑석|봉천|낙성대|서울대입구|신대방|보라매|대방|당산|문래|신도림|대림|가산|구디|독산|오목교|발산|마곡|화곡|등촌|염창|가양|증산|수색|디엠씨|불광|연신내|녹번|홍제|독립문|충정로|시청|서울역|남영|숙대|삼각지|효창|공덕|애오개|아현|신수|상수|광흥창|서강|동교|성산|월드컵경기장|신당|약수|옥수|응봉|뚝섬|서울숲|자양|강변|광나루|아차산|군자|중곡|면목|상봉|망우|태릉|공릉|하계|상계|창동|쌍문|미아|길음|성신여대|돈암|안암|회기|청량리|제기동|신설동|답십리|장한평|둔촌|고덕|명일|암사|강일|미사리|하남미사|올림픽공원|방이|오금|개롱|거여|마천|석촌|송리단길|잠실새내|신천|종합운동장|봉은사|선정릉|언주|잠원|한티|매봉|세곡|복정|장지|모란|야탑|서현|미금|죽전|광교|동탄|평택|안산|시흥|의정부|남양주|파주|운정|송도|청라|부평|과천|의왕|군포|산본|평촌|범계|인덕원|춘천|강릉|속초|천안|세종|청주|전주|여수|경주|포항|울산|창원|김해';
+/* 랜드마크·장소형 단어 (뒤에 아무 말이 붙어도 장소로 봄) */
+const RX_LANDMARK = /사거리|터미널|공항|백화점|아울렛|호텔|더현대|롯데월드|스타필드|타임스퀘어|IFC|현대백화점|신세계|롯데타워|DDP|예술의전당|세종문화회관|블루스퀘어|올림픽홀/i;
 const RX_REGION = new RegExp(`(?<![가-힣])(?:${REGIONS})`);
 const RX_STATION = /(?<![가-힣])([가-힣]{1,4})역(?![가-힣])/;
 const NOT_STATION = /^(?:지|영|무|번|구|외|전|수|반|공|하|상|부|중|역|이|해|안)$/;
@@ -811,7 +849,7 @@ function hasPerson(t){
   return false;
 }
 function hasRegion(t){
-  if(RX_REGION.test(t)) return true;
+  if(RX_REGION.test(t) || RX_LANDMARK.test(t)) return true;
   const m = t.match(RX_STATION);
   return !!(m && !NOT_STATION.test(m[1]));
 }
@@ -820,7 +858,9 @@ function hasSchool(t){
   return !!(m && !NOT_SCHOOL.test(m[0]));
 }
 const isMeet = (t, place = '') => {
-  if(categorize(t) === 'exercise') return false;
+  const c = categorize(t);
+  if(c === 'exercise' || c === 'rest') return false;
+  if(String(place).trim()) return true;                 // 장소(위치)가 적혀 있으면 약속
   const s = `${t} ${place}`;
   return RX_SOCIAL.test(s) || hasPerson(t) || hasRegion(s) || hasSchool(s);
 };
@@ -844,6 +884,7 @@ const RX_TRAVEL20 = /플룻|플루트|flute/i;
 const RX_JAPANESE = /일본어|일어|日本語|japanese|jlpt/i;
 const RX_FAR = /강남|송파/;
 const bufferOf = (t, startMin, place, firstJapanese) => {
+  if(isRest(t)) return null;
   let r = null;
   if(RX_JAPANESE.test(t)) r = {...BUFFER.japanese, prep: firstJapanese ? 60 : 0};
   else if(RX_BADMINTON.test(t)) r = startMin < 7*60 ? BUFFER.exercise : BUFFER.badminton;
@@ -868,6 +909,8 @@ function timeline(key){
     fillRange(a, z, {cat:categorize(it.ev.title), label:it.ev.title, id:it.ev.id});
     occ.push({a, z, title:it.ev.title, place:it.ev.location || ''});
   }
+  // 저녁 약속(17:00–20:30 사이에 걸친 모임)이 있는 날은 자동 저녁 식사를 넣지 않음
+  const dinnerOut = occ.some(e => e.a < (20.5 - T0)*SPH && e.z > (17 - T0)*SPH && isMeet(e.title, e.place));
   // 이동·준비 시간 (일정이 우선, 빈 칸만 채움)
   occ.sort((x, y) => x.a - y.a);
   let seenJapanese = false;
@@ -906,11 +949,11 @@ function timeline(key){
     place([12, 12.5, 11.5, 13, 11, 13.5], 60, {cat:'meal', label:'점심', id:'lunch'}, 10.5, 15);
   }
   place([7, 7.5, 6.5, 8, 6, 8.5], 30, {cat:'meal', label:'아침', id:'breakfast'}, 5.5, 10);
-  place([18, 18.5, 17.5, 19, 17, 19.5], 60, {cat:'meal', label:'저녁', id:'dinner'}, 16, 21);
+  if(!dinnerOut) place([18, 18.5, 17.5, 19, 17, 19.5], 60, {cat:'meal', label:'저녁', id:'dinner'}, 16, 21);
   const count = f => slots.filter(f).length / SPH;
   const r = {
     slots,
-    blank: count(x => !x),
+    blank: count(x => !x || x.cat === 'rest'),
     buffer: count(x => x && (x.cat === 'travel' || x.cat === 'prep')),
     swim: slots.some(x => x && x.cat === 'swim')
   };
@@ -1005,7 +1048,9 @@ function renderTimeline(k){
     const t = now.getHours() + now.getMinutes()/60;
     if(t >= T0 && t <= T1) blocks += `<div class="now" style="top:${(t-T0)*PH}px"></div>`;
   }
-  $('#tl').innerHTML = `<div class="tl-hours">${hours}</div><div class="tl-track">${blocks}</div>`;
+  if($('#tl').dataset.k !== k && window.tlPopClose) tlPopClose();    // 다른 날로 바뀌면 입력창 닫기
+  $('#tl').dataset.k = k;
+  $('#tl').innerHTML = `<div class="tl-hours">${hours}</div><div class="tl-track" title="클릭하거나 끌어서 시간대에 일정 넣기">${blocks}</div>`;
 
   const b = index.get(k);
   $('#allDay').innerHTML = b ? b.items.filter(x=>x.allDay).map(x=>`<span>종일 · ${esc(x.ev.title)}</span>`).join('') : '';
@@ -1055,14 +1100,19 @@ function render(dir = 0){
   const y = view.getFullYear(), m = view.getMonth();
   $('#monthTitle').innerHTML = `${m+1}월<span class="yr">${y}</span>`;
   $('#eyebrow').textContent = `${new Date(y,m,1).toLocaleString('en',{month:'long'})} · busy map`;
-  const start = new Date(y, m, 1 - new Date(y,m,1).getDay());
+  // 이번 달을 볼 때는 오늘이 속한 주(일요일)부터 6주를 보여줌
+  const isCurMonth = y === today.getFullYear() && m === today.getMonth();
+  const wkStart = new Date(today.getFullYear(), today.getMonth(), today.getDate() - today.getDay());
+  const start = isCurMonth ? wkStart : new Date(y, m, 1 - new Date(y,m,1).getDay());
   const grid = $('#grid');
   const dueCnt = {}; S.tasks.forEach(t=>{ if(t.due) dueCnt[t.due] = (dueCnt[t.due]||0) + 1; });
   let html = '';
   for(let i=0;i<42;i++){
     const d = addDays(start,i), k = keyOf(d), inf = info(k);
     const cls = ['day'];
-    if(d.getMonth()!==m) cls.push('other');
+    const inThisWeek = d >= wkStart && d < addDays(wkStart, 7);
+    if(inThisWeek) cls.push('thisweek');                 // 오늘이 속한 주는 다른 달 날짜도 색상 그대로
+    else if(d.getMonth()!==m) cls.push('other');
     if(+d === +today) cls.push('today');
     if(d.getDay()===0) cls.push('sun'); if(d.getDay()===6) cls.push('sat');
     const kev = keyEvents(inf.items, k);
@@ -1484,12 +1534,16 @@ $('#memoInput').addEventListener('keydown', e=>{ if(e.key==='Enter') $('#memoSav
 $('#fAll').onchange = e => { $('#fStart').disabled = $('#fEnd').disabled = e.target.checked; };
 $('#addForm').onsubmit = e => {
   e.preventDefault();
-  const title = $('#fTitle').value.trim(); if(!title) return;
-  const all = $('#fAll').checked, d = parseLocal(openKey);
+  if(addEvent($('#fTitle').value, $('#fAll').checked, $('#fStart').value, $('#fEnd').value)) $('#fTitle').value = '';
+};
+/* 일정 하나 추가 (ADD 폼 · 타임라인 직접 입력 공용). 추가했으면 true */
+function addEvent(rawTitle, all, startHM, endHM){
+  const title = String(rawTitle || '').trim(); if(!title) return false;
+  const d = parseLocal(openKey);
   let ev;
   if(all) ev = {id:uid(), title, start:openKey, end:keyOf(addDays(d,1)), allDay:true, src:'manual'};
   else {
-    const [sh,sm] = $('#fStart').value.split(':').map(Number), [eh,em] = $('#fEnd').value.split(':').map(Number);
+    const [sh,sm] = startHM.split(':').map(Number), [eh,em] = endHM.split(':').map(Number);
     const s = new Date(d.getFullYear(),d.getMonth(),d.getDate(),sh,sm); let en = new Date(d.getFullYear(),d.getMonth(),d.getDate(),eh,em);
     if(en <= s) en = addDays(en,1);
     ev = {id:uid(), title, start:isoLocal(s), end:isoLocal(en), allDay:false, src:'manual'};
@@ -1502,11 +1556,74 @@ $('#addForm').onsubmit = e => {
     if(after < PERSONAL_MIN && after < before){
       const isEx = categorize(title) === 'exercise';
       const msg = `${isEx ? '운동을 너무 많이 하고 있어요! ' : ''}이 일정을 넣으면 이 주의 평일 평균 개인 시간이 ${fmtH(after)}로 떨어져요(목표 ${PERSONAL_MIN}시간 이상).\n\n그래도 추가할까요?`;
-      if(!confirm(msg)){ S.events.pop(); render(); openDay(openKey); toast('개인 시간을 지켰어요 🌿'); return; }
+      if(!confirm(msg)){ S.events.pop(); render(); openDay(openKey); toast('개인 시간을 지켰어요 🌿'); return false; }
     }
   }
-  save(); $('#fTitle').value = ''; render(); openDay(openKey); toast('일정을 추가했어요');
-};
+  save(); render(); openDay(openKey); toast(isRest(title) ? '휴식 시간을 넣었어요 🌿' : '일정을 추가했어요');
+  return true;
+}
+
+/* ---------- 타임라인 직접 입력: 칸 클릭(또는 마우스로 끌기) → 시간대 지정 → 이름 입력 ---------- */
+(() => {
+  const tl = $('#tl'), pop = $('#tpForm'), PH = 36, SNAP = 30;        // 30분 단위로 맞춤
+  const hm = m => `${pad(Math.floor(m/60))}:${pad(m%60)}`;
+  const minAt = y => Math.min(T1*60, Math.max(T0*60, T0*60 + Math.round(y / PH * 60 / SNAP) * SNAP));
+  const minFloor = y => Math.min(T1*60 - SNAP, Math.max(T0*60, T0*60 + Math.floor(y / PH * 60 / SNAP) * SNAP));
+  let drag = null, ghost = null;
+  const track = () => tl.querySelector('.tl-track');
+  const showGhost = (a, z) => {
+    const t = track(); if(!t) return;
+    if(!ghost || !t.contains(ghost)){ ghost = document.createElement('div'); ghost.className = 'tl-ghost'; t.appendChild(ghost); }
+    ghost.style.top = `${(a - T0*60) / 60 * PH}px`; ghost.style.height = `${(z - a) / 60 * PH}px`;
+    ghost.textContent = `${hm(a)}–${hm(z)}`;
+  };
+  const clearGhost = () => { if(ghost) ghost.remove(); ghost = null; };
+  const close = () => { pop.hidden = true; clearGhost(); };
+  const open = (a, z) => {
+    showGhost(a, z);
+    $('#tpStart').value = hm(a); $('#tpEnd').value = hm(z); $('#tpTitle').value = '';
+    const t = track(), top = t.offsetTop + (z - T0*60) / 60 * PH + 6;
+    pop.style.top = `${Math.min(top, t.offsetTop + t.offsetHeight - 10)}px`;
+    pop.hidden = false;
+    setTimeout(() => $('#tpTitle').focus(), 30);
+  };
+  const yOf = e => e.clientY - track().getBoundingClientRect().top;
+  tl.addEventListener('pointerdown', e => {
+    const t = track(); if(!t || !t.contains(e.target) || e.button) return;
+    const a = minFloor(yOf(e));
+    drag = {a, z: a + 60, mouse: e.pointerType === 'mouse', moved: false};
+    if(drag.mouse){ e.preventDefault(); showGhost(drag.a, Math.min(T1*60, drag.z)); }
+  });
+  // 끌기 범위: 아래로 끌면 [시작, 놓은 곳], 위로 끌면 [놓은 곳, 시작 칸 끝]
+  const span = (a, m) => m > a ? [a, m] : [m, a + SNAP];
+  window.addEventListener('pointermove', e => {
+    if(!drag || !drag.mouse || !track()) return;
+    const m = minAt(yOf(e));
+    if(m >= drag.a + SNAP * 2 || m < drag.a) drag.moved = true;
+    if(drag.moved) showGhost(...span(drag.a, m));
+  });
+  window.addEventListener('pointercancel', () => { drag = null; clearGhost(); });   // 모바일에서 스크롤로 넘어가면 취소
+  window.addEventListener('pointerup', e => {
+    if(!drag) return;
+    const d = drag; drag = null;
+    if(!track() || (!d.mouse && !track().contains(e.target))){ clearGhost(); return; }
+    const [a, z] = d.moved ? span(d.a, minAt(yOf(e))) : [d.a, Math.min(T1*60, d.a + 60)];
+    open(a, z);
+  });
+  $('#tpForm').onsubmit = e => {
+    e.preventDefault();
+    const s = $('#tpStart').value, en = $('#tpEnd').value;
+    if(!s || !en) return;
+    if(addEvent($('#tpTitle').value, false, s, en)) close();
+  };
+  $('#tpCancel').onclick = close;
+  pop.addEventListener('click', e => {
+    const b = e.target.closest('[data-q]'); if(!b) return;
+    $('#tpTitle').value = b.dataset.q; $('#tpTitle').focus();
+  });
+  pop.addEventListener('keydown', e => { if(e.key === 'Escape'){ e.stopPropagation(); close(); } });
+  window.tlPopClose = close;
+})();
 const drop = $('#drop');
 $('#icsFile').onchange = e => importFile(e.target.files[0]);
 ['dragenter','dragover'].forEach(t=>drop.addEventListener(t, e=>{ e.preventDefault(); drop.classList.add('over'); }));
