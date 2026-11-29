@@ -69,9 +69,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:16px;fl
 .weekdays .sun{color:#ff8a8a}.weekdays .sat{color:#8ab8ff}
 .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;transform-style:preserve-3d}
 .day{--h:140;--s:0;--a:.2;position:relative;aspect-ratio:1/1.08;border-radius:18px;padding:10px 11px;cursor:pointer;text-align:left;border:1px solid rgba(255,255,255,.06);
-  background:
-    radial-gradient(130% 110% at 100% 100%,hsla(var(--h),85%,50%,var(--a)) 0%,transparent 62%),
-    linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.01));
+  background:hsla(var(--h),80%,46%,var(--a));
   transition:transform .4s var(--ease),box-shadow .4s var(--ease),border-color .4s;display:flex;flex-direction:column;overflow:hidden;
   animation:pop .7s var(--ease) backwards;animation-delay:calc(var(--i) * 12ms)}
 .day:hover,.day:focus-visible{transform:translateZ(46px) scale(1.05);border-color:hsla(var(--h),90%,62%,.65);box-shadow:0 24px 60px -14px hsla(var(--h),90%,50%,.55),inset 0 0 0 1px hsla(var(--h),90%,62%,.15);z-index:3;outline:none}
@@ -242,6 +240,54 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:none;border-ra
 .fine{font-size:12px;color:var(--muted);line-height:1.6;margin-top:16px}
 .row-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
 
+/* auth */
+.auth{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.6);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);transition:opacity .5s}
+.auth.hidden{opacity:0;pointer-events:none}
+.auth-card{width:min(400px,100%);border-radius:28px;border:1px solid rgba(255,255,255,.1);background:linear-gradient(180deg,rgba(20,24,22,.96),rgba(6,6,8,.98));padding:32px 28px;box-shadow:0 50px 120px -30px rgba(34,229,138,.25);animation:rise .7s var(--ease) backwards}
+.auth-card .logo{width:44px;height:44px;margin-bottom:18px}
+.auth-card h2{font-family:"Space Grotesk",sans-serif;font-size:26px;letter-spacing:-.03em}
+.auth-card .sub{font-size:13px;color:var(--muted);margin:6px 0 22px;line-height:1.55}
+.auth-tabs{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:14px;background:rgba(255,255,255,.05);margin-bottom:16px}
+.auth-tabs button{border:none;background:transparent;padding:9px;border-radius:10px;font-size:13.5px;font-weight:600;color:var(--muted);cursor:pointer;transition:.25s}
+.auth-tabs button.on{background:#fff;color:#000}
+.auth form{display:flex;flex-direction:column;gap:8px}
+.auth input{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:14px;outline:none;transition:border-color .25s}
+.auth input:focus{border-color:rgba(52,211,153,.6)}
+.auth .btn.primary{padding:12px;font-size:14px;margin-top:6px}
+.auth-err{min-height:18px;font-size:12.5px;color:#ff8a8a}
+.auth-guest{display:block;margin:14px auto 0;background:none;border:none;color:var(--muted);font-size:12.5px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.auth-note{font-size:11.5px;color:var(--dim);line-height:1.55;margin-top:14px;text-align:center}
+.user-chip{display:flex;align-items:center;gap:8px;font-size:12.5px;padding:5px 6px 5px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel)}
+.user-chip i{width:7px;height:7px;border-radius:50%;background:#34d399;box-shadow:0 0 8px #34d399;transition:background .3s}
+.user-chip i.saving{background:#fde047;box-shadow:0 0 8px #fde047}
+.user-chip i.err{background:#ff5a5a;box-shadow:0 0 8px #ff5a5a}
+.user-chip button{border:none;background:rgba(255,255,255,.08);border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer}
+.user-chip button:hover{background:rgba(255,255,255,.16)}
+
+/* photo import */
+.p-row{display:flex;align-items:center;gap:10px;margin:16px 0 10px;font-size:13px;color:#d4d4d8}
+.p-row input[type=month]{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:13px;color-scheme:dark}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.thumbs div{position:relative;width:72px;height:72px;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.thumbs img{width:100%;height:100%;object-fit:cover}
+.thumbs button{position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;border:none;background:rgba(0,0,0,.7);color:#fff;font-size:12px;cursor:pointer}
+.p-status{font-size:13px;color:var(--muted);margin-top:12px;line-height:1.55;min-height:20px}
+.p-status.loading{color:#d4d4d8}
+.p-status.loading::before{content:"";display:inline-block;width:12px;height:12px;margin-right:8px;border-radius:50%;border:2px solid rgba(255,255,255,.2);border-top-color:#34d399;vertical-align:-2px;animation:spin .8s linear infinite}
+.p-status.err{color:#ff8a8a}
+.review{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.rv{display:grid;grid-template-columns:20px 118px 70px 70px minmax(0,1fr);gap:6px;align-items:center}
+.rv input[type=text],.rv input[type=date],.rv input[type=time]{min-width:0;width:100%;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:9px;padding:7px 8px;font-size:12.5px;outline:none;color-scheme:dark}
+.rv input[type=checkbox]{accent-color:#34d399;width:16px;height:16px}
+.rv.off{opacity:.4}
+.rv.task-rv{grid-template-columns:20px 118px minmax(0,1fr)}
+.rv-head{font-size:11px;color:var(--muted);letter-spacing:.12em;margin:14px 0 2px}
+@media (max-width:560px){
+  .rv{grid-template-columns:20px 1fr 1fr}
+  .rv .rd,.rv .rt{grid-column:2 / 4}.rv .rs{grid-column:2}.rv .re{grid-column:3}
+  .rv.task-rv{grid-template-columns:20px 1fr}.rv.task-rv .rd,.rv.task-rv .rt{grid-column:2}
+}
+
 .toast{position:fixed;left:50%;bottom:28px;z-index:80;transform:translate(-50%,30px);opacity:0;background:#fff;color:#000;font-size:14px;font-weight:600;padding:12px 20px;border-radius:999px;transition:.45s var(--ease);pointer-events:none;box-shadow:0 20px 50px rgba(0,0,0,.5);max-width:calc(100vw - 32px);text-align:center}
 .toast.show{transform:translate(-50%,0);opacity:1}
 footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
@@ -318,7 +364,9 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
       </div>
     </div>
     <div class="actions">
+      <span class="user-chip" id="userChip" hidden><i id="syncDot" title="저장 상태"></i><span id="userName"></span><button id="btnLogout">로그아웃</button></span>
       <button class="btn" id="btnToday">오늘</button>
+      <button class="btn" id="btnPhoto">📷 사진으로 추가</button>
       <button class="btn primary" id="btnAdd">+ 일정</button>
       <button class="btn naver" id="btnImport">N <span class="full">네이버 캘린더 가져오기</span><span class="short">가져오기</span></button>
     </div>
@@ -402,7 +450,7 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
       </div>
     </aside>
   </div>
-  <footer>Pulse Calendar · 데이터는 이 브라우저에만 저장돼요</footer>
+  <footer>Pulse Calendar · 일정은 내 계정에만 저장돼요</footer>
 </div>
 
 <!-- Day modal -->
@@ -482,11 +530,52 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
   </div>
 </div>
 
+<!-- Photo import modal -->
+<div class="overlay" id="photoOverlay" role="dialog" aria-modal="true" aria-labelledby="photoTitle">
+  <div class="modal" style="--h:190;width:min(640px,100%)">
+    <button class="close" data-close aria-label="닫기"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="m-date" id="photoTitle">사진으로 일정 가져오기<small>캘린더 캡처, 다이어리, 손글씨 메모 사진을 AI가 읽어서 한 번에 넣어 줘요</small></div>
+    <div class="p-row">사진 속 연·월 <input type="month" id="pMonth" aria-label="사진 속 연월"><span style="color:var(--muted);font-size:12px">(사진에 안 보일 때 사용)</span></div>
+    <label class="drop" id="pDrop">
+      <input type="file" id="pFile" accept="image/*" multiple>
+      <strong>사진 선택 또는 드래그 (최대 5장)</strong>
+      <span>JPG · PNG · WEBP · 스크린샷 모두 가능해요</span>
+    </label>
+    <div class="thumbs" id="pThumbs"></div>
+    <div class="row-btns"><button class="btn primary" id="pRun" disabled>AI로 일정 읽기</button></div>
+    <p class="p-status" id="pStatus"></p>
+    <div id="pReview" hidden>
+      <p class="rv-head" id="pEvHead">일정</p>
+      <div class="review" id="pEvents"></div>
+      <p class="rv-head" id="pTaskHead">과제</p>
+      <div class="review" id="pTasks"></div>
+      <div class="row-btns"><button class="btn primary" id="pApply">선택한 항목 반영하기</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- Login / signup -->
+<div class="auth hidden" id="auth" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <div class="auth-card">
+    <div class="logo"></div>
+    <h2 id="authTitle">Pulse Calendar</h2>
+    <p class="sub">내 일정은 내 계정에만 저장돼요.<br>다른 사람은 내 데이터를 볼 수 없어요.</p>
+    <div class="auth-tabs"><button type="button" id="tabLogin" class="on">로그인</button><button type="button" id="tabSignup">회원가입</button></div>
+    <form id="authForm" autocomplete="on">
+      <input id="aId" name="username" type="text" placeholder="ID (영문 소문자·숫자·_ 3~20자)" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      <input id="aPw" name="password" type="password" placeholder="비밀번호 (8자 이상)" autocomplete="current-password" required>
+      <input id="aPw2" type="password" placeholder="비밀번호 확인" autocomplete="new-password" hidden>
+      <p class="auth-err" id="aErr"></p>
+      <button class="btn primary" id="aSubmit" type="submit">로그인</button>
+    </form>
+    <button class="auth-guest" id="aGuest" type="button">로그인 없이 샘플로 둘러보기</button>
+    <p class="auth-note">비밀번호는 원문 그대로 저장하지 않고 암호화(해시)해서 보관해요.</p>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="schedule.js"></script>
-<script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script>
 (() => {
 'use strict';
 const $ = s => document.querySelector(s);
@@ -495,16 +584,48 @@ const DOW = ['일','월','화','수','목','금','토'];
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- state ---------- */
-let S = load();
-function load(){
-  try{
-    const raw = localStorage.getItem(KEY);
-    if(raw){ const p = JSON.parse(raw), o = Object.assign(fresh(), p); o.settings = Object.assign(fresh().settings, p.settings); return o; }
-  }catch(e){}
-  return fresh();
-}
+let S = fresh();
+let session = {id:null, token:null, guest:false, photo:false};
+function normalize(p){ const o = Object.assign(fresh(), p || {}); o.settings = Object.assign(fresh().settings, (p && p.settings) || {}); return o; }
 function fresh(){ return {events:[], memos:{}, tasks:[], done:{}, overrides:{}, presetVer:0, presetTasks:[], settings:{full:9, allDay:6, goal:4, showRec:true}, seeded:false}; }
-function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+/* ---------- server sync (per-account storage) ---------- */
+async function api(path, opts = {}){
+  const headers = {'content-type':'application/json'};
+  if(session.token) headers.authorization = 'Bearer ' + session.token;
+  let r;
+  try{ r = await fetch('/api' + path, Object.assign({}, opts, {headers})); }
+  catch(e){ const er = new Error('네트워크에 연결할 수 없어요.'); er.status = 0; throw er; }
+  let j = null; try{ j = await r.json(); }catch(e){}
+  if(!r.ok){ const er = new Error((j && j.error) || `요청에 실패했어요 (${r.status})`); er.status = r.status; throw er; }
+  return j;
+}
+let syncT = null, syncing = false, dirty = false;
+const cacheKey = () => `${KEY}:${session.id}`;
+function save(){
+  if(session.guest || !session.id) return;
+  S.rev = Date.now();
+  try{ localStorage.setItem(cacheKey(), JSON.stringify(S)); }catch(e){}
+  dirty = true; setSync('saving');
+  clearTimeout(syncT); syncT = setTimeout(pushData, 1200);
+}
+async function pushData(){
+  if(!session.id) return;
+  if(syncing){ clearTimeout(syncT); syncT = setTimeout(pushData, 800); return; }
+  syncing = true; dirty = false;
+  try{ await api('/data', {method:'PUT', body: JSON.stringify({state:S})}); setSync(dirty ? 'saving' : 'ok'); }
+  catch(e){
+    dirty = true; setSync('err');
+    if(e.status === 401){ syncing = false; return expired(); }
+    clearTimeout(syncT); syncT = setTimeout(pushData, 5000);
+  }
+  finally{ syncing = false; }
+}
+function setSync(s){
+  const d = $('#syncDot'); d.className = s === 'ok' ? '' : s;
+  d.title = s === 'ok' ? '서버에 저장됨' : s === 'saving' ? '저장 중…' : '저장 실패 — 다시 시도 중';
+}
+addEventListener('beforeunload', e => { if(dirty || syncing){ pushData(); e.preventDefault(); e.returnValue = ''; } });
+
 
 const today = new Date(); today.setHours(0,0,0,0);
 let view = new Date(today.getFullYear(), today.getMonth(), 1);
@@ -761,7 +882,7 @@ function render(dir = 0){
     if(+d === +today) cls.push('today');
     if(d.getDay()===0) cls.push('sun'); if(d.getDay()===6) cls.push('sat');
     const titles = inf.items.slice(0,2).map(it=>`<span>${esc(it.ev.title)}</span>`).join('') + (inf.items.length>2?`<em>+${inf.items.length-2}개</em>`:'');
-    const a = (0.12 + inf.score*0.5).toFixed(2);
+    const a = (0.2 + inf.score*0.22).toFixed(2);
     html += `<button class="${cls.join(' ')}" data-k="${k}" style="--i:${i};--h:${inf.hue};--s:${inf.score.toFixed(3)};--a:${a};--tl:${stripBg(k)}" aria-label="${d.getMonth()+1}월 ${d.getDate()}일, 일정 ${inf.items.length}개, 빈 시간 ${fmtH(inf.free)}">
       <div class="top"><span class="num">${d.getDate()}</span><span class="tr">${dueCnt[k]?`<span class="tb" title="마감 과제 ${dueCnt[k]}개">과제 ${dueCnt[k]}</span>`:''}${inf.items.length?`<span class="pct">${Math.round(inf.score*100)}%</span>`:''}</span></div>
       <div class="titles">${titles}</div>
@@ -862,7 +983,7 @@ function openDay(k){
     <div class="ev" data-id="${it.ev.id}" style="animation-delay:${i*50}ms">
       <span class="time">${it.allDay ? '종일' : `${fmtTime(it.s)} – ${fmtTime(it.e)}`}</span>
       <span class="ttl"><i style="display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:8px;background:${CAT[categorize(it.ev.title)].c}"></i>${esc(it.ev.title)}</span>
-      ${it.ev.src==='naver'?'<span class="tag naver">NAVER</span>':it.ev.src==='sample'?'<span class="tag">샘플</span>':it.ev.src==='preset'?'<span class="tag preset">사진</span>':''}
+      ${it.ev.src==='naver'?'<span class="tag naver">NAVER</span>':it.ev.src==='sample'?'<span class="tag">샘플</span>':(it.ev.src==='preset'||it.ev.src==='photo')?'<span class="tag preset">사진</span>':''}
       <button class="edit" data-id="${it.ev.id}" aria-label="수정" title="수정">✎</button>
       <button class="del" data-id="${it.ev.id}" aria-label="삭제" title="삭제">×</button>
     </div>`).join('') : '<p class="empty">등록된 일정이 없어요.</p>';
@@ -1094,45 +1215,6 @@ function seedTasks(){
     .forEach(([title, i], n)=> S.tasks.push({id:uid(), week:keyOf(mon), title, due: i==null ? null : d(i), ts:Date.now()+n, src:'sample'}));
 }
 
-/* ---------- preset data (schedule.js, transcribed from photos) ---------- */
-function applyPreset(P){
-  if(S.presetVer === P.version) return;
-  let drop = 0;
-  if((P.events||[]).length) S.events = S.events.filter(e=>e.src!=='preset' && e.src!=='sample');
-  if((P.tasks||[]).length) S.tasks = S.tasks.filter(t=>t.src!=='sample');
-  for(const p of P.events||[]){
-    if(!p.date || !p.title) continue;
-    if(DROP_RX.test(p.title)){ drop++; continue; }
-    const id = 'p:' + (p.id || `${p.date}|${p.start||''}|${p.title}`);
-    const o = S.overrides[id] || {};
-    if(o.deleted) continue;
-    const day = parseLocal(p.date);
-    let ev;
-    if(!p.start){
-      const last = p.endDate ? parseLocal(p.endDate) : day;
-      ev = {id, title:p.title, allDay:true, start:keyOf(day), end:keyOf(addDays(last,1)), src:'preset'};
-    } else {
-      const [sh,sm] = p.start.split(':').map(Number), [eh,em] = (p.end || p.start).split(':').map(Number);
-      const s = new Date(day.getFullYear(),day.getMonth(),day.getDate(),sh,sm);
-      let en = p.end ? new Date(day.getFullYear(),day.getMonth(),day.getDate(),eh,em) : new Date(+s + 36e5);
-      if(en <= s) en = addDays(en,1);
-      ev = {id, title:p.title, allDay:false, start:isoLocal(s), end:isoLocal(en), src:'preset'};
-    }
-    const {deleted, ...rest} = o;
-    S.events.push(Object.assign(ev, rest));
-  }
-  for(const t of P.tasks||[]){
-    if(!t.title) continue;
-    const id = 'pt:' + (t.id || `${t.due||t.week||''}|${t.title}`);
-    if(S.presetTasks.includes(id)) continue;
-    S.presetTasks.push(id);
-    const base = t.due ? parseLocal(t.due) : t.week ? parseLocal(t.week) : today;
-    S.tasks.push({id, week:keyOf(sunday(base)), title:t.title, due:t.due||null, ts:Date.now()+S.tasks.length, src:'preset'});
-  }
-  S.presetVer = P.version; S.seeded = true; save();
-  setTimeout(()=>toast(`사진 일정 ${(P.events||[]).length - drop}개를 반영했어요` + (drop ? ` (‘목표·달성’ ${drop}개 폐기)` : '')), 800);
-}
-
 /* ---------- toast ---------- */
 let tt; function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(()=>t.classList.remove('show'), 2600); }
 
@@ -1317,13 +1399,206 @@ function initBg(){
   }catch(e){ console.warn('WebGL unavailable', e); }
 }
 
+/* ---------- accounts ---------- */
+let authMode = 'login';
+function setAuthMode(m){
+  authMode = m;
+  $('#tabLogin').classList.toggle('on', m==='login'); $('#tabSignup').classList.toggle('on', m==='signup');
+  $('#aPw2').hidden = m !== 'signup'; $('#aPw2').required = m === 'signup';
+  $('#aPw').setAttribute('autocomplete', m==='signup' ? 'new-password' : 'current-password');
+  $('#aSubmit').textContent = m==='signup' ? '가입하고 시작하기' : '로그인';
+  $('#aErr').textContent = '';
+}
+function showAuth(){ $('#auth').classList.remove('hidden'); setTimeout(()=>$('#aId').focus(), 100); }
+function hideAuth(){ $('#auth').classList.add('hidden'); }
+function startApp(){
+  goal.value = S.settings.goal; full.value = S.settings.full; syncSettings();
+  $('#userChip').hidden = false;
+  $('#userName').textContent = session.guest ? '둘러보기 모드' : session.id;
+  $('#btnLogout').textContent = session.guest ? '로그인' : '로그아웃';
+  $('#syncDot').hidden = session.guest;
+  taskWeek = null;
+  render();
+}
+async function startSession(id, token){
+  session.id = id; session.token = token; session.guest = false;
+  try{ localStorage.setItem('pulse-token', token); localStorage.setItem('pulse-user', id); }catch(e){}
+  let cached = null;
+  try{ cached = JSON.parse(localStorage.getItem(cacheKey())); }catch(e){}
+  if(cached){ S = normalize(cached); hideAuth(); startApp(); }
+  try{
+    const d = await api('/data');
+    const server = d.state ? normalize(d.state) : null;
+    if(server && (!cached || (server.rev||0) >= (cached.rev||0))) S = server;
+    else if(cached){ S = normalize(cached); save(); }
+    else { S = fresh(); S.seeded = true; }
+  }catch(e){
+    if(e.status === 401) return expired();
+    if(!cached){ S = fresh(); toast(e.message); }
+  }
+  if(!dirty) setSync('ok');
+  hideAuth(); startApp();
+  if(!S.events.length && !S.tasks.length) setTimeout(()=>toast('📷 사진이나 네이버 .ics로 일정을 가져와 보세요'), 900);
+}
+function clearLocalSession(){
+  try{ localStorage.removeItem('pulse-token'); localStorage.removeItem('pulse-user'); if(session.id) localStorage.removeItem(cacheKey()); }catch(e){}
+}
+function expired(){
+  clearLocalSession();
+  session = {id:null, token:null, guest:false, photo:false};
+  toast('로그인이 만료됐어요. 다시 로그인해 주세요.');
+  showAuth();
+}
+$('#tabLogin').onclick = () => setAuthMode('login');
+$('#tabSignup').onclick = () => setAuthMode('signup');
+$('#authForm').onsubmit = async e => {
+  e.preventDefault();
+  const id = $('#aId').value.trim().toLowerCase(), password = $('#aPw').value;
+  if(authMode === 'signup' && password !== $('#aPw2').value){ $('#aErr').textContent = '비밀번호 확인이 일치하지 않아요.'; return; }
+  const btn = $('#aSubmit'), label = btn.textContent, mode = authMode;
+  btn.disabled = true; btn.textContent = '확인 중…'; $('#aErr').textContent = '';
+  try{
+    const r = await api('/' + mode, {method:'POST', body: JSON.stringify({id, password})});
+    session.token = r.token;
+    const me = await api('/me'); session.photo = me.photo;
+    $('#aPw').value = ''; $('#aPw2').value = '';
+    await startSession(r.id, r.token);
+    toast(mode === 'signup' ? `환영해요, ${r.id}님! 계정이 만들어졌어요` : `${r.id}님, 다시 오셨네요 👋`);
+  }catch(err){ $('#aErr').textContent = err.message; }
+  finally{ btn.disabled = false; btn.textContent = label; }
+};
+$('#aGuest').onclick = () => {
+  session = {id:null, token:null, guest:true, photo:false};
+  S = fresh(); seedSample(); seedTasks(); S.seeded = true;
+  hideAuth(); startApp();
+  toast('둘러보기 모드예요. 바꾼 내용은 저장되지 않아요');
+};
+$('#btnLogout').onclick = async () => {
+  if(session.guest){ location.reload(); return; }
+  if(dirty || syncing){ clearTimeout(syncT); await pushData(); }
+  try{ await api('/logout', {method:'POST'}); }catch(e){}
+  clearLocalSession(); location.reload();
+};
+
+/* ---------- photo import (AI reads schedules from photos) ---------- */
+let pImgs = [];
+function pStatus(cls, msg){ const el = $('#pStatus'); el.className = 'p-status ' + cls; el.textContent = msg; }
+$('#btnPhoto').onclick = () => {
+  if(session.guest){ toast('사진 인식은 로그인하면 쓸 수 있어요'); return; }
+  $('#pMonth').value = `${view.getFullYear()}-${pad(view.getMonth()+1)}`;
+  if(!session.photo) pStatus('err', '사진 인식용 AI 키가 아직 서버에 설정되지 않아서 지금은 사용할 수 없어요.');
+  else if(!pImgs.length) pStatus('', '');
+  renderThumbs(); show('#photoOverlay');
+};
+async function toJpeg(file){
+  let bmp;
+  try{ bmp = await createImageBitmap(file); }
+  catch(e){ throw new Error(`${file.name}: 이 형식은 열 수 없어요 (HEIC 사진은 JPG로 바꿔서 올려 주세요)`); }
+  const sc = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width*sc); c.height = Math.round(bmp.height*sc);
+  const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0,0,c.width,c.height); ctx.drawImage(bmp,0,0,c.width,c.height);
+  const url = c.toDataURL('image/jpeg', 0.86);
+  return {url, media_type:'image/jpeg', data:url.slice(url.indexOf(',')+1)};
+}
+async function addPhotos(files){
+  for(const f of [...files]){
+    if(pImgs.length >= 5){ toast('사진은 한 번에 5장까지 올릴 수 있어요'); break; }
+    if(!f.type.startsWith('image/') && !/\.(heic|heif)$/i.test(f.name)) continue;
+    try{ pImgs.push(await toJpeg(f)); }catch(e){ toast(e.message); }
+  }
+  renderThumbs();
+}
+function renderThumbs(){
+  $('#pThumbs').innerHTML = pImgs.map((p,i)=>`<div><img src="${p.url}" alt="올린 사진 ${i+1}"><button type="button" data-i="${i}" aria-label="사진 빼기">×</button></div>`).join('');
+  $('#pRun').disabled = !pImgs.length || !session.photo;
+}
+$('#pThumbs').addEventListener('click', e => { const b = e.target.closest('button'); if(b){ pImgs.splice(+b.dataset.i, 1); renderThumbs(); } });
+const pDrop = $('#pDrop');
+$('#pFile').onchange = e => { addPhotos(e.target.files); e.target.value = ''; };
+['dragenter','dragover'].forEach(t=>pDrop.addEventListener(t, e=>{ e.preventDefault(); pDrop.classList.add('over'); }));
+['dragleave','drop'].forEach(t=>pDrop.addEventListener(t, e=>{ e.preventDefault(); pDrop.classList.remove('over'); }));
+pDrop.addEventListener('drop', e => addPhotos(e.dataTransfer.files));
+$('#pRun').onclick = async () => {
+  $('#pRun').disabled = true; $('#pReview').hidden = true;
+  pStatus('loading', `사진 ${pImgs.length}장을 AI가 읽고 있어요… (보통 10~40초)`);
+  try{
+    const r = await api('/extract', {method:'POST', body: JSON.stringify({month: $('#pMonth').value, images: pImgs.map(p=>({media_type:p.media_type, data:p.data}))})});
+    renderReview(r);
+    const found = r.events.length + r.tasks.length;
+    pStatus('', (found ? `일정 ${r.events.length}개, 과제 ${r.tasks.length}개를 찾았어요. 내용을 확인하고 고친 뒤 반영해 주세요.` : '사진에서 일정을 찾지 못했어요.')
+      + (r.dropped ? ` ‘목표·달성’ 항목 ${r.dropped}개는 폐기했어요.` : '') + (r.notes ? ` ⚠ ${r.notes}` : ''));
+  }catch(e){
+    pStatus('err', e.message);
+    if(e.status === 401) expired();
+  }finally{ $('#pRun').disabled = !pImgs.length || !session.photo; }
+};
+function renderReview(r){
+  $('#pEvHead').textContent = `일정 ${r.events.length}개 · 날짜 / 시작 / 종료 / 제목 (시간이 비어 있으면 종일 일정)`;
+  $('#pEvents').innerHTML = r.events.map(e=>`<div class="rv"><input type="checkbox" checked aria-label="반영"><input class="rd" type="date" value="${esc(e.date)}" aria-label="날짜"><input class="rs" type="time" value="${esc(e.start)}" aria-label="시작"><input class="re" type="time" value="${esc(e.end)}" aria-label="종료"><input class="rt" type="text" value="${esc(e.title)}" maxlength="60" aria-label="제목"></div>`).join('') || '<p class="empty">찾은 일정이 없어요.</p>';
+  $('#pTaskHead').hidden = !r.tasks.length;
+  $('#pTaskHead').textContent = `과제 ${r.tasks.length}개 · 마감일 / 제목`;
+  $('#pTasks').innerHTML = r.tasks.map(t=>`<div class="rv task-rv"><input type="checkbox" checked aria-label="반영"><input class="rd" type="date" value="${esc(t.due)}" aria-label="마감일"><input class="rt" type="text" value="${esc(t.title)}" maxlength="60" aria-label="과제"></div>`).join('');
+  $('#pReview').hidden = !(r.events.length || r.tasks.length);
+}
+$('#pReview').addEventListener('change', e => { if(e.target.type === 'checkbox') e.target.closest('.rv').classList.toggle('off', !e.target.checked); });
+$('#pApply').onclick = () => {
+  let ne = 0, nt = 0, dup = 0, drop = 0, firstDay = null;
+  const seen = new Set(S.events.map(e=>`${e.title}|${e.start}`));
+  document.querySelectorAll('#pEvents .rv').forEach(row => {
+    if(!row.querySelector('[type=checkbox]').checked) return;
+    const date = row.querySelector('.rd').value, st = row.querySelector('.rs').value, en = row.querySelector('.re').value, title = row.querySelector('.rt').value.trim();
+    if(!date || !title) return;
+    if(DROP_RX.test(title)){ drop++; return; }
+    const day = parseLocal(date);
+    let ev;
+    if(!st) ev = {id:uid(), title, allDay:true, start:date, end:keyOf(addDays(day,1)), src:'photo'};
+    else {
+      const [sh,sm] = st.split(':').map(Number), s = new Date(day.getFullYear(),day.getMonth(),day.getDate(),sh,sm);
+      let e2 = new Date(+s + 36e5);
+      if(en){ const [eh,em] = en.split(':').map(Number); e2 = new Date(day.getFullYear(),day.getMonth(),day.getDate(),eh,em); if(e2 <= s) e2 = addDays(e2,1); }
+      ev = {id:uid(), title, allDay:false, start:isoLocal(s), end:isoLocal(e2), src:'photo'};
+    }
+    const k = `${ev.title}|${ev.start}`;
+    if(seen.has(k)){ dup++; return; }
+    seen.add(k); S.events.push(ev); ne++;
+    if(!firstDay || day < firstDay) firstDay = day;
+  });
+  document.querySelectorAll('#pTasks .rv').forEach(row => {
+    if(!row.querySelector('[type=checkbox]').checked) return;
+    const due = row.querySelector('.rd').value, title = row.querySelector('.rt').value.trim();
+    if(!title) return;
+    if(DROP_RX.test(title)){ drop++; return; }
+    S.tasks.push({id:uid(), week:keyOf(sunday(due ? parseLocal(due) : today)), title, due: due || null, ts: Date.now() + nt, src:'photo'});
+    nt++;
+  });
+  if(firstDay) view = new Date(firstDay.getFullYear(), firstDay.getMonth(), 1);
+  save(); render(); hide($('#photoOverlay'));
+  pImgs = []; renderThumbs(); $('#pReview').hidden = true; pStatus('', '');
+  toast(`사진에서 일정 ${ne}개, 과제 ${nt}개를 반영했어요 ✓` + (dup ? ` (중복 ${dup}개 제외)` : '') + (drop ? ` (‘목표·달성’ ${drop}개 폐기)` : ''));
+};
+
 /* ---------- boot ---------- */
-const P = window.PULSE_DATA, hasPreset = !!(P && ((P.events||[]).length || (P.tasks||[]).length));
-if(hasPreset) applyPreset(P);
-else if(!S.seeded && !S.events.length){ seedSample(); seedTasks(); S.seeded = true; save(); }
-render();
 initBg();
+(async () => {
+  let token = null;
+  try{ token = localStorage.getItem('pulse-token'); }catch(e){}
+  if(token){
+    session.token = token;
+    try{
+      const me = await api('/me');
+      session.photo = me.photo;
+      await startSession(me.id, token);
+      return;
+    }catch(e){
+      session.token = null;
+      if(e.status === 401) clearLocalSession();
+      else toast(e.message);
+    }
+  }
+  showAuth();
+})();
 })();
 </script>
+
 </body>
 </html>

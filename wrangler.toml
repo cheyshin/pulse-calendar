@@ -1,0 +1,9 @@
+name = "pulse-calendar"
+pages_build_output_dir = "public"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "pulse-calendar-db"
+database_id = "87cab483-6e45-4c9e-b18e-2a1288330231"
