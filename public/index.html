@@ -391,6 +391,30 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
 .t-form input:focus{border-color:rgba(52,211,153,.6)}
 .t-form select{background:#111;border:1px solid var(--line);border-radius:12px;color:inherit;padding:0 6px;font-size:12px;color-scheme:dark}
 .t-form button{width:38px;flex:none;border-radius:12px;border:none;background:#fff;color:#000;font-size:18px;font-weight:700;cursor:pointer}
+/* daily checklist */
+.dl{display:flex;flex-direction:column;gap:12px}
+.dl-row{display:grid;gap:7px}
+.dl-top{display:flex;align-items:center;gap:8px;font-size:13.5px}
+.dl-top i{width:9px;height:9px;border-radius:3px;background:var(--c);box-shadow:0 0 10px var(--c);flex:none}
+.dl-top small{font-size:11px;color:var(--muted)}
+.dl-top .dl-cnt{margin-left:auto;font-size:12px;font-weight:700;color:#d4d4d8;font-variant-numeric:tabular-nums}
+.dl-top .dl-cnt.ok{color:var(--c)}
+.dl-days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.dl-days button{font:inherit;font-size:11px;height:28px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--muted);cursor:pointer;transition:.2s;padding:0}
+.dl-days button:hover{border-color:var(--line-2);color:#fff}
+.dl-days button.plan{border-style:dashed;border-color:color-mix(in srgb,var(--c) 60%,transparent);color:#d4d4d8}
+.dl-days button.today{box-shadow:0 0 0 1.5px #fff inset;color:#fff}
+.dl-days button.done{background:var(--c);border-color:var(--c);color:#0b0b0d;font-weight:800}
+.dl-days button.past:not(.done){opacity:.45}
+.dl-note{font-size:11px;color:var(--dim);margin-top:2px}
+.m-daily{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.m-daily button{font:inherit;font-size:12px;padding:6px 12px;border-radius:99px;border:1px solid var(--c);background:transparent;color:var(--c);cursor:pointer;transition:.2s}
+.m-daily button.done{background:var(--c);color:#0b0b0d;font-weight:700}
+.blk.daily{background:repeating-linear-gradient(135deg,var(--c) 0 8px,color-mix(in srgb,var(--c) 82%,#000) 8px 16px);color:#0b0b0d}
+.blk.daily.done{opacity:.45;text-decoration:line-through}
+.m-nav{display:flex;gap:6px;margin-left:auto;margin-right:52px}
+.m-nav button{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.04);color:inherit;cursor:pointer;display:grid;place-items:center;transition:.2s}
+.m-nav button:hover{border-color:var(--line-2);background:rgba(255,255,255,.08)}
 .day .tr{display:flex;align-items:center;gap:4px}
 .day .tb{font-size:9.5px;font-weight:800;background:#fff;color:#000;border-radius:99px;padding:1px 6px;line-height:1.3}
 @media (max-width:720px){.day .tb{position:absolute;top:6px;right:6px;font-size:0;width:7px;height:7px;padding:0;box-shadow:0 0 8px #fff}.btn.naver .full{display:none}}
@@ -490,6 +514,14 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
           <button type="submit" aria-label="과제 추가">+</button>
         </form>
       </div>
+      <div class="panel" id="dailyPanel">
+        <div class="t-head">
+          <h3>데일리 체크리스트</h3>
+          <div class="t-nav"><button id="dPrev" aria-label="이전 주">‹</button><span id="dWeek"></span><button id="dNext" aria-label="다음 주">›</button></div>
+        </div>
+        <div class="dl" id="dailyList"></div>
+        <p class="dl-note">월–일 한 주 단위 · 일요일 자정 마감 · 요일을 누르면 체크돼요. 점선 요일엔 빈 시간에 자동으로 시간을 잡아 둬요</p>
+      </div>
       <div class="panel">
         <h3>이번 달 바쁨 지수</h3>
         <div class="ring-wrap">
@@ -552,6 +584,7 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
         <div class="m-date" id="mDate"></div>
         <span class="chip" id="mChip"></span>
       </div>
+      <div class="m-nav"><button type="button" id="mPrevDay" aria-label="어제" title="전날 (←)">‹</button><button type="button" id="mNextDay" aria-label="내일" title="다음 날 (→)">›</button></div>
     </div>
     <p class="summary" id="mSummary"></p>
     <p class="summary-src" id="mSummarySrc"></p>
@@ -564,6 +597,8 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
       <div><b id="sFree">16h</b><span>빈 시간 (05–21시)</span></div>
       <div><b id="sCount">0</b><span>일정 수</span></div>
     </div>
+    <p class="sec-title">DAILY · 오늘 할 것</p>
+    <div class="m-daily" id="mDaily"></div>
     <p class="sec-title" id="mTaskTitle">THIS WEEK · 과제</p>
     <ul class="t-list" id="mTasks"></ul>
     <p class="sec-title">SCHEDULE</p>
@@ -709,7 +744,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let S = fresh();
 let session = {id:null, token:null, guest:false, photo:false};
 function normalize(p){ const o = Object.assign(fresh(), p || {}); o.settings = Object.assign(fresh().settings, (p && p.settings) || {}); return o; }
-function fresh(){ return {events:[], memos:{}, tasks:[], done:{}, overrides:{}, presetVer:0, presetTasks:[], settings:{full:9, allDay:6, goal:4, showRec:true}, seeded:false}; }
+function fresh(){ return {events:[], memos:{}, tasks:[], done:{}, daily:{}, overrides:{}, presetVer:0, presetTasks:[], settings:{full:9, allDay:6, goal:4, showRec:true}, seeded:false}; }
 /* ---------- server sync (per-account storage) ---------- */
 async function api(path, opts = {}){
   const headers = {'content-type':'application/json'};
@@ -839,6 +874,21 @@ const CAT = {
 /* 휴식: 개인 시간으로 계산(바쁨에 안 들어가고 빈 시간에 포함), 이동·준비 시간 없음 */
 function isRest(t){ return /휴식|쉬기|쉬는\s*시간|낮잠|휴게|멍\s*때리기|힐링|(?<![A-Za-z])(?:rest|break|nap)(?![A-Za-z])/i.test(t); }
 const TASK_C = '#c4b5fd';   // 과제 배치 색
+/* 데일리 체크리스트: 한 주(월–일, 일요일 자정 마감)에 goal일, 하루 min분. 체크는 S.daily['k|YYYY-MM-DD'] */
+const ROUTINES = [
+  {k:'duo', name:'듀오링고', min:30, goal:6, subj:'jp', c:'#f472b6'},
+  {k:'eng', name:'영어단어', min:40, goal:5, subj:'en', c:'#a3e635'},
+  {k:'read', name:'독서', min:30, goal:7, subj:'read', c:'#34d399'}
+];
+const dailyDone = (k, day) => !!(S.daily && S.daily[k + '|' + day]);
+/* 그 주에 아직 남은 횟수만큼, 오늘(또는 그 주 월요일)부터 체크 안 한 날을 앞에서부터 고름 → 그 날들에 시간을 잡음 */
+function dailyPlanDays(r, mon){
+  const ks = Array.from({length:7}, (_, i) => keyOf(addDays(mon, i)));
+  const need = r.goal - ks.filter(k => dailyDone(r.k, k)).length;
+  if(need <= 0) return [];
+  const tk = keyOf(today);
+  return ks.filter(k => k >= tk && !dailyDone(r.k, k)).slice(0, need);
+}
 const SUBJ = [
   {k:'read', name:'독서', c:'#34d399'}, {k:'ai', name:'AI 작업', c:'#38bdf8'},
   {k:'jp', name:'일본어', c:'#f472b6'}, {k:'en', name:'영어', c:'#a3e635'}
@@ -1033,7 +1083,13 @@ function taskPlan(){
     }
     return null;
   };
-  const list = S.tasks.filter(t => t.hours > 0)
+  const routine = [];
+  for(let w = 0; w < 6; w++){
+    const mon = addDays(monday(today), w*7);
+    for(const r of ROUTINES) for(const k of dailyPlanDays(r, mon))
+      routine.push({id:`r:${r.k}:${k}`, title:r.name, daily:r, hours:r.min/60, from:k, due:k, ts:-1});
+  }
+  const list = S.tasks.filter(t => t.hours > 0).concat(routine)
     .map(t => ({t, end: t.due || keyOf(addDays(parseLocal(t.week), 6))}))
     .sort((a, b) => a.end.localeCompare(b.end) || a.t.ts - b.t.ts);
   const placed = new Map();   // 과제 id → [[날짜키, 시작칸, 길이], ...]
@@ -1078,6 +1134,7 @@ function recWeek(mon){
   for(let di=0; di<7; di++){
     const dk = keyOf(addDays(mon,di)), {slots} = timeline(dk), rec = Array(NS).fill(null), by = {read:0, ai:0, jp:0, en:0};
     const tp = planDay(dk) || [], taskSlots = tp.filter(Boolean).length;
+    for(const id of tp) if(id && id.startsWith('r:')){ const r = ROUTINES.find(x => id.startsWith('r:' + x.k + ':')); if(r) tot[r.subj] += 1/SPH; }
     const chunks = []; let st = -1;
     for(let j=0;j<=NS;j++){
       if(j<NS && !slots[j] && !tp[j]){ if(st<0) st = j; continue; }
@@ -1153,6 +1210,7 @@ function renderTimeline(k){
     const top = i*SH + 1, h = (j-i)*SH - 2, time = `${slotTime(i)}–${j===NS ? '21:00' : slotTime(j)}`;
     const size = j - i >= 5 ? ' tall' : j - i <= 2 ? ' tiny' : '';
     if(s) blocks += `<div class="blk ${s.cat}${size}"${evIds.has(s.id) ? ` data-ev="${esc(s.id)}"` : ''} style="top:${top}px;height:${h}px;--c:${CAT[s.cat].c};animation-delay:${n*25}ms" title="${esc(s.label)} ${time}">${esc(s.label)}<small>${time}</small></div>`;
+    else if(t && plan.byId.get(t).daily){ const r = plan.byId.get(t).daily; blocks += `<div class="blk daily${size}" style="top:${top}px;height:${h}px;--c:${r.c};animation-delay:${n*25}ms" title="데일리 · ${r.name} ${time}">데일리 · ${r.name}<small>${time}</small></div>`; }
     else if(t){ const tt = plan.byId.get(t); blocks += `<div class="blk task${size}" style="top:${top}px;height:${h}px;--c:${TASK_C};animation-delay:${n*25}ms" title="과제 · ${esc(tt.title)} ${time}">과제 · ${esc(tt.title)}<small>${time}</small></div>`; }
     else { const sb = subj(r); blocks += `<div class="blk rec${size}" style="top:${top}px;height:${h}px;--c:${sb.c};animation-delay:${n*25}ms" title="추천 · ${sb.name} ${time}">추천 · ${sb.name}<small>${time}</small></div>`; }
     n++; i = j;
@@ -1170,7 +1228,7 @@ function renderTimeline(k){
   $('#allDay').innerHTML = b ? b.items.filter(x=>x.allDay).map(x=>`<span>종일 · ${esc(x.ev.title)}</span>`).join('') : '';
 
   const {blank, buffer} = timeline(k);
-  const taskNames = [...new Set(tp.filter(Boolean))].map(id => plan.byId.get(id).title);
+  const taskNames = [...new Set(tp.filter(Boolean))].map(id => plan.byId.get(id).title + (plan.byId.get(id).daily ? '(데일리)' : ''));
   $('#recBox').innerHTML = (buffer ? `이동·준비에 <b>${fmtH(buffer)}</b>이 들어가요. ` : '')
     + (rc.task > 0 ? `과제 <b>${fmtH(rc.task)}</b>을 가장 먼저 넣었어요 (${taskNames.map(esc).join(', ')}). ` : '')
     + (rc.sum > 0
@@ -1247,6 +1305,7 @@ function render(dir = 0){
   $('#cal').classList.toggle('compact', !!S.settings.compact);
   $('#btnCompact').setAttribute('aria-pressed', String(!!S.settings.compact));
   renderTasks();
+  renderDaily();
   clRefresh();
   if(dir && !reduced){
     const cal = $('#cal');
@@ -1331,6 +1390,7 @@ function openDay(k){
   $('#sBusy').textContent = fmtHC(inf.busy);
   $('#sFree').textContent = fmtHC(inf.free);
   $('#sCount').textContent = inf.items.length;
+  $('#mDaily').innerHTML = ROUTINES.map(r => `<button type="button" class="${dailyDone(r.k, k) ? 'done' : ''}" style="--c:${r.c}" data-r="${r.k}" aria-pressed="${dailyDone(r.k, k)}">${dailyDone(r.k, k) ? '✓ ' : ''}${r.name} ${r.min}분</button>`).join('');
   const memo = S.memos[k];
   $('#memoInput').value = memo || '';
   type(memo || summarize(k, inf));
@@ -1570,28 +1630,49 @@ $('#taskForm').onsubmit = e => {
   $('#tTitle').value = ''; $('#tHours').value = ''; save(); render();
   if(hours) toast(`‘${title}’ ${fmtH(hours)}을 마감 전 빈 시간에 먼저 배치했어요`);
 };
-/* 12월 영어 단어: 매주 5일치(1일치 = 1시간)를 과제로 한 번만 넣음. 마감은 그 주 토요일(마지막 주는 12/31) */
+/* 예전에 과제로 하나씩 넣었던 영어단어 Day N · 듀오링고 m/d는 데일리 체크리스트로 옮겼으니 과제 목록에서 지움 */
 function ensurePresets(){
-  if((S.presetVer || 0) >= 1) return;
-  const weeks = ['2026-11-29', '2026-12-06', '2026-12-13', '2026-12-20', '2026-12-27'];
-  let n = 0;
-  weeks.forEach((wk, w) => {
-    const sat = addDays(parseLocal(wk), 6), due = w === weeks.length - 1 ? '2026-12-31' : keyOf(sat);
-    for(let i = 0; i < 5; i++){ n++; S.tasks.push({id:uid(), week:wk, title:`영어단어 Day ${n} 외우기`, due, hours:1, ts:Date.now() + n, src:'preset'}); }
-  });
-  S.presetVer = 1; save();
+  if(!S.daily) S.daily = {};
+  if((S.presetVer || 0) >= 3) return;
+  S.tasks = S.tasks.filter(t => !(t.src === 'preset' && /^영어단어 Day \d+|^듀오링고 일본어 /.test(t.title)));
+  S.presetVer = 3; save();
 }
-/* 듀오링고 일본어: 12월 동안 매주 월–토 6일, 하루 30분. 날짜가 정해진 과제(from = due = 그 날) */
-function ensureDuolingo(){
-  if((S.presetVer || 0) >= 2) return;
-  let n = 0;
-  for(let d = parseLocal('2026-11-30'); d <= parseLocal('2026-12-31'); d = addDays(d, 1)){
-    if(d.getDay() === 0) continue;        // 일요일은 쉬는 날
-    const k = keyOf(d);
-    S.tasks.push({id:uid(), week:keyOf(sunday(d)), title:`듀오링고 일본어 ${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]})`, from:k, due:k, hours:0.5, ts:Date.now() + 100 + n++, src:'preset'});
-  }
-  S.presetVer = 2; save();
+
+/* ---------- 데일리 체크리스트 (듀오링고 · 영어단어 · 독서) ---------- */
+let dailyWeek = null;
+function toggleDaily(k, day){
+  if(!S.daily) S.daily = {};
+  const key = k + '|' + day;
+  if(S.daily[key]) delete S.daily[key]; else S.daily[key] = true;
+  buildIndex(); save(); render();
+  if(openKey && $('#dayOverlay').classList.contains('open')) openDay(openKey);
+  const r = ROUTINES.find(x => x.k === k), mon = monday(parseLocal(day));
+  const cnt = Array.from({length:7}, (_, i) => dailyDone(k, keyOf(addDays(mon, i)))).filter(Boolean).length;
+  if(S.daily[key]) toast(cnt >= r.goal ? `${r.name} 이번 주 목표 ${r.goal}일 달성 🎉` : `${r.name} 체크 ✓ (이번 주 ${cnt}/${r.goal})`);
 }
+function renderDaily(){
+  if(!dailyWeek) dailyWeek = monday(today);
+  const mon = dailyWeek, sun = addDays(mon, 6), tk = keyOf(today), isThis = +mon === +monday(today);
+  $('#dWeek').textContent = `${isThis ? '이번 주 · ' : ''}${mon.getMonth()+1}/${mon.getDate()}–${sun.getMonth()+1}/${sun.getDate()}`;
+  $('#dailyList').innerHTML = ROUTINES.map(r => {
+    const plan = new Set(dailyPlanDays(r, mon));
+    const ks = Array.from({length:7}, (_, i) => keyOf(addDays(mon, i)));
+    const cnt = ks.filter(k => dailyDone(r.k, k)).length;
+    const btns = ks.map(k => {
+      const d = parseLocal(k), cls = [dailyDone(r.k, k) ? 'done' : '', plan.has(k) ? 'plan' : '', k === tk ? 'today' : '', k < tk ? 'past' : ''].filter(Boolean).join(' ');
+      return `<button type="button" class="${cls}" data-r="${r.k}" data-d="${k}" aria-pressed="${dailyDone(r.k, k)}" aria-label="${r.name} ${d.getMonth()+1}/${d.getDate()}">${DOW[d.getDay()]}</button>`;
+    }).join('');
+    return `<div class="dl-row" style="--c:${r.c}"><div class="dl-top"><i></i>${r.name} <small>하루 ${r.min}분 · 주 ${r.goal}일</small><span class="dl-cnt${cnt >= r.goal ? ' ok' : ''}">${cnt}/${r.goal}${cnt >= r.goal ? ' ✓' : ''}</span></div><div class="dl-days">${btns}</div></div>`;
+  }).join('');
+}
+$('#dailyList').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if(b) toggleDaily(b.dataset.r, b.dataset.d); });
+$('#dPrev').onclick = () => { dailyWeek = addDays(dailyWeek, -7); renderDaily(); };
+$('#dNext').onclick = () => { dailyWeek = addDays(dailyWeek, 7); renderDaily(); };
+$('#mDaily').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if(b) toggleDaily(b.dataset.r, openKey); });
+/* 일자 이동 (상세 창의 ‹ › 버튼, 키보드 ← →) */
+const shiftDay = n => { if(!openKey) return; const d = addDays(parseLocal(openKey), n); if(d.getMonth() !== view.getMonth() || d.getFullYear() !== view.getFullYear()){ view = new Date(d.getFullYear(), d.getMonth(), 1); render(); } openDay(keyOf(d)); };
+$('#mPrevDay').onclick = () => shiftDay(-1);
+$('#mNextDay').onclick = () => shiftDay(1);
 function seedTasks(){
   const mon = sunday(today), d = i => keyOf(addDays(mon,i));
   [['3D 웹사이트 과제 배포하기', 2], ['배포 링크 · 캡처 · 프롬프트 제출', 3], ['AI 코딩 강의 2강 듣기', 4], ['일본어 단어 50개 외우기', 5], ['영어 쉐도잉 3회', 6], ['읽던 책 100쪽 읽기', null]]
@@ -1617,6 +1698,8 @@ document.querySelectorAll('.overlay').forEach(o=>{
 document.addEventListener('keydown', e=>{
   const open = document.querySelector('.overlay.open');
   if(e.key==='Escape' && open) hide(open);
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+  if(open && open.id === 'dayOverlay' && !typing && (e.key==='ArrowLeft' || e.key==='ArrowRight')){ e.preventDefault(); $(e.key==='ArrowLeft' ? '#mPrevDay' : '#mNextDay').click(); return; }
   if(!open && document.activeElement.tagName!=='INPUT'){
     if(e.key==='ArrowLeft') $('#prev').click();
     if(e.key==='ArrowRight') $('#next').click();
@@ -1923,7 +2006,7 @@ async function startSession(id, token){
     if(!cached){ S = fresh(); toast(e.message); }
   }
   if(!dirty) setSync('ok');
-  ensurePresets(); ensureDuolingo();
+  ensurePresets();
   hideAuth(); startApp();
   if(!S.events.length && !S.tasks.length) setTimeout(()=>toast('📷 사진이나 네이버 .ics로 일정을 가져와 보세요'), 900);
 }
