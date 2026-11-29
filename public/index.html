@@ -489,6 +489,17 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
   .ex-wk b{font-size:11px}.ex-wk small,.ex-avg small{font-size:8.5px}
   .ex-avg{padding:4px;column-gap:4px;grid-template-columns:4px 1fr}.ex-avg .bar{width:4px}.ex-avg b{font-size:10px}
 }
+/* 운동 달력 한눈에: 칸을 촘촘하게, 그림 대신 종목 이름 + 실제 운동 시간을 줄로 전부 보여 줌 */
+.ex-day .exl{display:none}
+.ex-cal.compact .ex-grid{gap:5px}
+.ex-cal.compact .ex-day{min-height:76px;padding:6px 7px;border-radius:12px}
+.ex-cal.compact .ex-day .ics{display:none}
+.ex-cal.compact .ex-day .exl{display:flex;flex-direction:column;gap:2px;margin-top:4px;min-width:0}
+.ex-cal.compact .exl span{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:4px;font-size:10.5px;font-weight:600;line-height:1.25;color:#f4f4f5;word-break:keep-all;overflow-wrap:anywhere;padding:1px 5px;border-radius:5px;background:rgba(0,0,0,.32);border-left:2.5px solid var(--c2)}
+.ex-cal.compact .exl b{font-weight:700;color:#fff;opacity:.85;font-variant-numeric:tabular-nums;margin-left:auto;padding-left:3px;white-space:nowrap}
+.ex-cal.compact .exl em{font-style:normal;flex:1 1 auto;min-width:0}
+.ex-cal.compact .ex-day.other{opacity:.75}
+@media (max-width:720px){.ex-cal.compact .ex-day{min-height:56px;padding:4px 3px}.ex-cal.compact .exl span{font-size:8.5px;letter-spacing:-.04em}}
 .blk.daily{background:repeating-linear-gradient(135deg,var(--c) 0 8px,color-mix(in srgb,var(--c) 82%,#000) 8px 16px);color:#0b0b0d}
 .blk.daily.done{opacity:.45;text-decoration:line-through}
 .m-nav{display:flex;gap:6px;margin-left:auto;margin-right:52px}
@@ -552,7 +563,7 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
     <div class="hero-right">
       <div class="nav">
         <button class="btn ghost" id="btnEx" aria-pressed="false" aria-controls="exCal" title="날마다 한 운동을 그림으로 보기">운동 달력</button>
-        <button class="btn ghost" id="btnCompact" aria-pressed="false" title="칸을 촘촘하게 하고 일정 이름을 줄이지 않고 전부 보기">한눈에</button>
+        <button class="btn ghost" id="btnCompact" aria-pressed="false" title="칸을 촘촘하게 하고 일정 이름(운동 달력은 종목 이름 · 시간)을 줄이지 않고 전부 보기">한눈에</button>
         <button class="icon-btn" id="prev" aria-label="이전 달"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg></button>
         <button class="icon-btn" id="next" aria-label="다음 달"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg></button>
       </div>
@@ -583,7 +594,7 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
         </div>
         <div class="ex-legend" id="exLegend"></div>
         <div class="ex-grid" id="exGrid"></div>
-        <p class="dl-note">그림이 클수록 오래 운동한 날이에요(2시간 이상이면 가장 크게). 이동 시간은 빼고, 수영은 1시간에 45분 · 필라테스는 50분만 실제 운동으로 셌어요. 오늘 이후(점선 칸)는 예정. 오른쪽 칸은 그 주(일–토) 하루 평균, 맨 아래 줄은 이 달 요일별 평균이에요.</p>
+        <p class="dl-note">한눈에를 켜면 종목 이름과 실제 운동 시간을 줄로 보여 주고, 끄면 그림으로 보여 줘요(그림이 클수록 오래 운동한 날, 2시간 이상이면 가장 크게). 이동 시간은 빼고, 수영은 1시간에 45분 · 필라테스는 50분만 실제 운동으로 셌어요. 오늘 이후(점선 칸)는 예정. 오른쪽 칸은 그 주(일–토) 하루 평균, 맨 아래 줄은 이 달 요일별 평균이에요.</p>
       </section>
     </div>
 
@@ -1422,11 +1433,11 @@ function render(dir = 0){
     </button>`;
   }
   grid.innerHTML = html;
-  $('#cal').classList.toggle('compact', !!S.settings.compact);
-  $('#btnCompact').setAttribute('aria-pressed', String(!!S.settings.compact));
+  $('#cal').classList.toggle('compact', compactOn());
+  $('#exCal').classList.toggle('compact', compactOn());   // 한눈에는 일정 달력 · 운동 달력 둘 다
+  $('#btnCompact').setAttribute('aria-pressed', String(compactOn()));
   $('#exCal').hidden = !S.settings.showEx;
   $('#cal').hidden = !!S.settings.showEx;          // 운동 달력을 켜면 일정 달력 자리에 대신 보여줘요
-  $('#btnCompact').hidden = !!S.settings.showEx;   // 한눈에는 일정 달력 전용
   $('#btnEx').setAttribute('aria-pressed', String(!!S.settings.showEx));
   renderTasks();
   renderDaily();
@@ -1957,7 +1968,8 @@ function renderExercise(){
       const cls = ['ex-day', shown ? '' : 'other', k > tk ? 'future' : '', k === tk ? 'today' : '', ex.total ? '' : 'none'].filter(Boolean).join(' ');
       cells += `<button type="button" class="${cls}" data-k="${k}" aria-label="${d.getMonth()+1}월 ${d.getDate()}일 운동 ${ex.total ? ex.parts.map(p => `${p.name} 실제 ${fmtH(p.h)}`).join(', ') : '없음'}">
         <span class="n">${d.getDate()}</span><span class="t">${ex.total ? fmtS(ex.total) : ''}</span>
-        <span class="ics">${ex.parts.map(p => spIcon(p, icPx(p.h))).join('')}</span></button>`;
+        <span class="ics">${ex.parts.map(p => spIcon(p, icPx(p.h))).join('')}</span>
+        <span class="exl">${ex.parts.map(p => `<span style="--c2:${p.c2}"><em>${p.name}</em><b>${fmtS(p.h)}</b></span>`).join('')}</span></button>`;
     }
     rows += cells + `<div class="ex-wk"><small>일평균</small><b>${wk ? fmtS(wk/7) : '–'}</b></div>`;
   }
@@ -1989,7 +2001,9 @@ let tt; function toast(msg){ const t = $('#toast'); t.textContent = msg; t.class
 /* ---------- events ---------- */
 $('#grid').addEventListener('click', e=>{ const b = e.target.closest('.day'); if(b) openDay(b.dataset.k); });
 $('#guard').addEventListener('click', e=>{ const b = e.target.closest('[data-k]'); if(b) openDay(b.dataset.k); });
-$('#btnCompact').onclick = () => { S.settings.compact = !S.settings.compact; save(); render(); };
+/* 한눈에: 기본으로 켜져 있음 (직접 끈 경우에만 false로 저장) */
+function compactOn(){ return S.settings.compact !== false; }
+$('#btnCompact').onclick = () => { S.settings.compact = !compactOn(); save(); render(); };
 $('#btnEx').onclick = () => { S.settings.showEx = !S.settings.showEx; save(); render(); };
 $('#prev').onclick = () => { view = new Date(view.getFullYear(), view.getMonth()-1, 1); render(-1); };
 $('#next').onclick = () => { view = new Date(view.getFullYear(), view.getMonth()+1, 1); render(1); };
