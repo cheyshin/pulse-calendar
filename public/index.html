@@ -494,12 +494,11 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
 .ex-cal.compact .ex-grid{gap:5px}
 .ex-cal.compact .ex-day{min-height:76px;padding:6px 7px;border-radius:12px}
 .ex-cal.compact .ex-day .ics{display:none}
-.ex-cal.compact .ex-day .exl{display:flex;flex-direction:column;gap:2px;margin-top:4px;min-width:0}
-.ex-cal.compact .exl span{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:4px;font-size:10.5px;font-weight:600;line-height:1.25;color:#f4f4f5;word-break:keep-all;overflow-wrap:anywhere;padding:1px 5px;border-radius:5px;background:rgba(0,0,0,.32);border-left:2.5px solid var(--c2)}
-.ex-cal.compact .exl b{font-weight:700;color:#fff;opacity:.85;font-variant-numeric:tabular-nums;margin-left:auto;padding-left:3px;white-space:nowrap}
-.ex-cal.compact .exl em{font-style:normal;flex:1 1 auto;min-width:0}
+.ex-cal.compact .ex-day .exl{display:flex;flex-wrap:wrap;gap:3px 8px;margin-top:auto;min-width:0}
+.ex-cal.compact .exl span{display:inline-flex;align-items:center;gap:4px;font-size:11px;line-height:1}
+.ex-cal.compact .exl b{font-weight:700;color:#fff;opacity:.9;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ex-cal.compact .ex-day.other{opacity:.75}
-@media (max-width:720px){.ex-cal.compact .ex-day{min-height:56px;padding:4px 3px}.ex-cal.compact .exl span{font-size:8.5px;letter-spacing:-.04em}}
+@media (max-width:720px){.ex-cal.compact .ex-day{min-height:56px;padding:4px 3px}.ex-cal.compact .exl span{font-size:8.5px;letter-spacing:-.04em;gap:2px}.ex-cal.compact .exl .ex-ic{width:12px;height:12px}}
 .blk.daily{background:repeating-linear-gradient(135deg,var(--c) 0 8px,color-mix(in srgb,var(--c) 82%,#000) 8px 16px);color:#0b0b0d}
 .blk.daily.done{opacity:.45;text-decoration:line-through}
 .m-nav{display:flex;gap:6px;margin-left:auto;margin-right:52px}
@@ -594,7 +593,7 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
         </div>
         <div class="ex-legend" id="exLegend"></div>
         <div class="ex-grid" id="exGrid"></div>
-        <p class="dl-note">한눈에를 켜면 종목 이름과 실제 운동 시간을 줄로 보여 주고, 끄면 그림으로 보여 줘요(그림이 클수록 오래 운동한 날, 2시간 이상이면 가장 크게). 이동 시간은 빼고, 수영은 1시간에 45분 · 필라테스는 50분만 실제 운동으로 셌어요. 오늘 이후(점선 칸)는 예정. 오른쪽 칸은 그 주(일–토) 하루 평균, 맨 아래 줄은 이 달 요일별 평균이에요.</p>
+        <p class="dl-note">한눈에를 켜면 작은 그림 옆에 실제 운동 시간을 적어 주고, 끄면 큰 그림으로 보여 줘요(그림이 클수록 오래 운동한 날, 2시간 이상이면 가장 크게). 이동 시간은 빼고, 수영은 1시간에 45분 · 필라테스는 50분만 실제 운동으로 셌어요. 오늘 이후(점선 칸)는 예정. 오른쪽 칸은 그 주(일–토) 하루 평균, 맨 아래 줄은 이 달 요일별 평균이에요.</p>
       </section>
     </div>
 
@@ -1969,7 +1968,7 @@ function renderExercise(){
       cells += `<button type="button" class="${cls}" data-k="${k}" aria-label="${d.getMonth()+1}월 ${d.getDate()}일 운동 ${ex.total ? ex.parts.map(p => `${p.name} 실제 ${fmtH(p.h)}`).join(', ') : '없음'}">
         <span class="n">${d.getDate()}</span><span class="t">${ex.total ? fmtS(ex.total) : ''}</span>
         <span class="ics">${ex.parts.map(p => spIcon(p, icPx(p.h))).join('')}</span>
-        <span class="exl">${ex.parts.map(p => `<span style="--c2:${p.c2}"><em>${p.name}</em><b>${fmtS(p.h)}</b></span>`).join('')}</span></button>`;
+        <span class="exl">${ex.parts.map(p => `<span>${spIcon(p, 18)}<b>${fmtS(p.h)}</b></span>`).join('')}</span></button>`;
     }
     rows += cells + `<div class="ex-wk"><small>일평균</small><b>${wk ? fmtS(wk/7) : '–'}</b></div>`;
   }
