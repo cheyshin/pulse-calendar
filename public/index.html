@@ -127,13 +127,6 @@ header{display:flex;align-items:center;justify-content:space-between;gap:16px;fl
 .warn{margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(255,60,60,.08);border:1px solid rgba(255,90,90,.35);font-size:12.5px;color:#ffb3b3;line-height:1.55}
 @keyframes rise{from{opacity:0;transform:translateY(24px)}}
 .panel h3{font-size:12px;letter-spacing:.2em;color:var(--muted);font-weight:600;text-transform:uppercase;margin-bottom:16px}
-.ring-wrap{display:flex;align-items:center;gap:18px}
-.ring{--p:0;--h:140;width:96px;height:96px;flex:none;border-radius:50%;display:grid;place-items:center;background:conic-gradient(hsl(var(--h),85%,55%) calc(var(--p)*1%),rgba(255,255,255,.07) 0);transition:--p 1s;box-shadow:0 0 40px -6px hsla(var(--h),90%,50%,.5);position:relative}
-.ring::after{content:"";position:absolute;inset:8px;border-radius:50%;background:#050505}
-.ring span{position:relative;z-index:1;font-family:"Space Grotesk",sans-serif;font-size:24px;font-weight:700}
-.ring span small{font-size:12px;color:var(--muted)}
-.ring-text{font-size:13.5px;line-height:1.6;color:#d4d4d8}
-.ring-text b{color:#fff}
 .wk-row{display:grid;grid-template-columns:22px 1fr 46px;align-items:center;gap:10px;margin:9px 0;font-size:12.5px}
 .wk-row .lbl{color:var(--muted);font-weight:600}
 .wk-row .track{height:8px;border-radius:9px;background:rgba(255,255,255,.06);overflow:hidden}
@@ -141,15 +134,6 @@ header{display:flex;align-items:center;justify-content:space-between;gap:16px;fl
 .wk-row .val{text-align:right;color:#d4d4d8;font-variant-numeric:tabular-nums}
 .wk-note{font-size:12.5px;color:var(--muted);margin-top:14px;line-height:1.55}
 .wk-note b{color:#fff;font-weight:600}
-.free-item{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line);cursor:pointer;transition:padding .25s}
-.free-item:first-of-type{border-top:none;padding-top:0}
-.free-item:hover{padding-left:6px}
-.free-item .dot{width:10px;height:10px;border-radius:50%;flex:none}
-.free-item .d{font-size:13px;font-weight:600;min-width:74px}
-.free-item .t{font-size:12.5px;color:var(--muted)}
-.setting{margin:14px 0 4px}
-.setting label{display:flex;justify-content:space-between;font-size:12.5px;color:#d4d4d8;margin-bottom:8px}
-.setting label b{font-variant-numeric:tabular-nums}
 input[type=range]{width:100%;-webkit-appearance:none;appearance:none;height:4px;border-radius:9px;background:rgba(255,255,255,.1);outline:none}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fff;cursor:pointer;box-shadow:0 0 0 4px rgba(255,255,255,.12)}
 input[type=range]::-moz-range-thumb{width:16px;height:16px;border:none;border-radius:50%;background:#fff;cursor:pointer}
@@ -643,14 +627,6 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
         <h3>이번 주 공부 밸런스</h3>
         <div id="balBars"></div>
         <p class="wk-note" id="balNote"></p>
-      </div>
-      <div class="panel">
-        <h3>나의 기준</h3>
-        <div class="setting">
-          <label>하루 공부 목표 <b id="goalVal">4시간</b></label>
-          <input type="range" id="goal" min="1" max="8" step="0.5">
-        </div>
-        <p class="src-note" id="srcNote"></p>
       </div>
       <div class="panel">
         <h3>일정 정리</h3>
@@ -1480,9 +1456,6 @@ function renderSide(){
   $('#balBars').innerHTML = SUBJ.map(s=>`<div class="wk-row" style="grid-template-columns:56px 1fr 46px"><span class="lbl" style="color:${s.c}">${s.name}</span><div class="track"><i style="width:${(wk.tot[s.k]/mx*100).toFixed(1)}%;background:${s.c};box-shadow:0 0 12px ${s.c}80"></i></div><span class="val">${wk.tot[s.k].toFixed(1)}h</span></div>`).join('');
   const total = Object.values(wk.tot).reduce((a,b)=>a+b,0);
   $('#balNote').innerHTML = `이번 주(월–일) 빈 시간에 하루 최대 <b>${S.settings.goal}시간</b>씩, 덜 한 과목부터 채워 총 <b>${fmtH(total)}</b>을 추천했어요.`;
-
-  const nv = S.events.filter(e=>e.src==='naver').length, sp = S.events.filter(e=>e.src==='sample').length;
-  $('#srcNote').textContent = `전체 ${S.events.length}개 일정` + (nv?` · 네이버 ${nv}개`:'') + (sp?` · 샘플 ${sp}개`:'');
 }
 /* ---------- 평일 하루 평균 시간 쓰임 (05–21시, 월–금): 이동 · 준비 · 배드민턴 · 수영 … 개인 시간 ---------- */
 let useWeek = null;
@@ -2169,12 +2142,6 @@ drop.addEventListener('drop', e=> importFile(e.dataTransfer.files[0]));
 $('#btnSample').onclick = () => { seedSample(); save(); render(); hide($('#impOverlay')); toast('샘플 일정을 넣었어요'); };
 $('#btnClear').onclick = () => { if(!confirm('모든 일정과 메모를 지울까요?')) return; S.events = []; S.memos = {}; save(); render(); hide($('#impOverlay')); toast('모두 지웠어요'); };
 
-/* settings */
-const goal = $('#goal');
-function syncSettings(){ $('#goalVal').textContent = S.settings.goal+'시간'; }
-goal.value = S.settings.goal; syncSettings();
-let rt;
-goal.oninput = () => { S.settings.goal = +goal.value; syncSettings(); clearTimeout(rt); rt = setTimeout(()=>{ save(); render(); }, 120); };
 $('#recToggle').onchange = e => { S.settings.showRec = e.target.checked; save(); if(openKey) renderTimeline(openKey); };
 
 /* 3D tilt + spotlight */
@@ -2251,7 +2218,6 @@ function setAuthMode(m){
 function showAuth(){ $('#auth').classList.remove('hidden'); setTimeout(()=>$('#aId').focus(), 100); }
 function hideAuth(){ $('#auth').classList.add('hidden'); }
 function startApp(){
-  goal.value = S.settings.goal; syncSettings();
   $('#userChip').hidden = false;
   $('#userName').textContent = session.guest ? '둘러보기 모드' : session.id;
   $('#btnLogout').textContent = session.guest ? '로그인' : '로그아웃';
