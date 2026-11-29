@@ -88,6 +88,17 @@ header{display:flex;align-items:center;justify-content:space-between;gap:16px;fl
 .day .titles em{font-style:normal;font-size:10px;color:#d4d4d8;padding-left:4px}
 .day .free{font-size:10.5px;color:#c9c9cf;margin-top:auto}
 .day .free b{color:#fff;font-weight:600}
+/* 한눈에 보기: 일정 글자는 숨기고 칸 높이를 고정해서 4–6주의 바쁜 정도(색 + 바쁜 시간)만 한 화면에 */
+.day .busy{display:none;margin-top:auto;line-height:1.1}
+.day .busy b{display:block;font-family:"Space Grotesk",sans-serif;font-size:20px;font-weight:600;color:hsl(var(--h),90%,72%);letter-spacing:-.02em}
+.day .busy small{font-size:10.5px;color:#c9c9cf}
+.cal.compact .grid{gap:7px}
+.cal.compact .day{min-height:0;height:76px;padding:8px 10px;border-radius:14px}
+.cal.compact .day .titles,.cal.compact .day .free{display:none}
+.cal.compact .day .busy{display:block}
+.cal.compact .day.other{filter:none;opacity:.75}
+#btnCompact[aria-pressed="true"]{background:#fff;color:#000;border-color:#fff;font-weight:600}
+@media (max-width:720px){.cal.compact .day{height:54px;padding:5px}.cal.compact .day .busy b{font-size:13px}.cal.compact .day .busy small{display:none}}
 @keyframes pop{from{opacity:0;transform:translateZ(-160px) rotateX(-35deg) translateY(20px)}}
 @keyframes grow{from{transform:scaleX(0)}}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -225,6 +236,9 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:none;border-ra
 @keyframes slideIn{from{opacity:0;transform:translateX(16px)}}
 .blk.rest{background:color-mix(in srgb,#2dd4bf 80%,transparent);color:#042f2e}
 .tl-wrap{position:relative}
+.blk[data-ev]{cursor:pointer}
+.blk[data-ev]:hover{filter:brightness(1.12);outline:1.5px solid #fff;outline-offset:-1px}
+.tp-act .del{margin-right:auto;color:#ff8a8a}
 .tl-track{cursor:crosshair;user-select:none;-webkit-user-select:none}
 .tl-ghost{position:absolute;left:4px;right:4px;z-index:3;border-radius:7px;border:1.5px dashed #fff;background:rgba(255,255,255,.12);color:#fff;font-size:11px;font-weight:650;padding:3px 8px;pointer-events:none;font-variant-numeric:tabular-nums;min-height:16px}
 .tl-pop{position:absolute;left:0;right:0;box-sizing:border-box;z-index:5;display:grid;gap:8px;padding:12px;border-radius:14px;background:rgba(24,24,28,.96);border:1px solid var(--line-2);box-shadow:0 18px 50px -12px rgba(0,0,0,.8);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);animation:slideIn .3s var(--ease)}
@@ -364,6 +378,10 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
 .task input:checked::after{content:"✓";color:#00140a;font-size:12px;font-weight:800}
 .task .tt{font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:color .3s}
 .task .due{font-size:11px;color:var(--muted);white-space:nowrap}
+.task .hrs{font-size:10.5px;font-weight:700;color:#c4b5fd;background:rgba(196,181,253,.12);border-radius:99px;padding:1px 7px;white-space:nowrap;margin-left:auto}
+.task .hrs.miss{color:#ff8a8a;background:rgba(255,138,138,.12)}
+.t-form input#tHours{flex:none;width:58px;padding:9px 8px}
+.blk.task{background:repeating-linear-gradient(135deg,#c4b5fd 0 8px,#b4a3f8 8px 16px);color:#1e1033}
 .task .due.over{color:#ff8a8a}.task .due.today{color:#fde047}
 .task.done .tt{color:var(--muted);text-decoration:line-through}
 .task.done{opacity:0;transform:translateX(40px);max-height:0;padding-top:0;padding-bottom:0;margin-top:-6px;border-color:transparent}
@@ -430,6 +448,7 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
     </div>
     <div class="hero-right">
       <div class="nav">
+        <button class="btn ghost" id="btnCompact" aria-pressed="false" title="4–6주의 바쁜 정도를 한 화면에서 보기">한눈에</button>
         <button class="icon-btn" id="prev" aria-label="이전 달"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg></button>
         <button class="icon-btn" id="next" aria-label="다음 달"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg></button>
       </div>
@@ -466,6 +485,7 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
         <ul class="t-list" id="taskList"></ul>
         <form class="t-form" id="taskForm">
           <input id="tTitle" type="text" maxlength="60" placeholder="과제 추가 (예: 3D 웹사이트 배포)" aria-label="과제 이름">
+          <input id="tHours" type="number" min="0.5" max="40" step="0.5" placeholder="시간" title="예상 소요시간 (시간 단위, 예: 1.5)" aria-label="예상 소요시간(시간)">
           <select id="tDue" aria-label="마감 요일"></select>
           <button type="submit" aria-label="과제 추가">+</button>
         </form>
@@ -569,11 +589,11 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
             <input type="time" id="tpEnd" step="600" aria-label="종료 시간" required>
           </div>
           <input type="text" id="tpTitle" maxlength="60" placeholder="이 시간에 할 일 (예: 휴식, 양재 약속)" aria-label="일정 이름" required>
-          <div class="tp-q"><button type="button" data-q="휴식" class="rest">휴식</button><button type="button" data-q="독서">독서</button><button type="button" data-q="AI 작업">AI 작업</button><button type="button" data-q="일본어 공부">일본어</button><button type="button" data-q="영어 공부">영어</button></div>
-          <div class="tp-act"><button type="button" class="btn" id="tpCancel">취소</button><button type="submit" class="btn primary">추가</button></div>
+          <div class="tp-q"><button type="button" data-q="휴식" class="rest">휴식</button><button type="button" data-q="독서">독서</button><button type="button" data-q="AI 작업">AI 작업</button><button type="button" data-q="일본어 과제">일본어 과제</button><button type="button" data-q="일본어 모임">일본어 모임</button><button type="button" data-q="영어 공부">영어</button></div>
+          <div class="tp-act"><button type="button" class="btn ghost del" id="tpDel" hidden>삭제</button><button type="button" class="btn" id="tpCancel">취소</button><button type="submit" class="btn primary" id="tpOk">추가</button></div>
         </form>
       </div>
-      <p class="tl-hint">타임라인을 클릭하면 1시간, 마우스로 끌면 원하는 길이만큼 일정이 들어가요</p>
+      <p class="tl-hint">빈 곳을 클릭하면 1시간, 끌면 원하는 길이만큼 일정이 들어가요 · 있는 일정 칸을 클릭하면 바로 시간·이름을 바꿀 수 있어요</p>
       <div class="tl-legend">
         <span><i style="background:#6b7cff"></i>일정</span>
         <span><i style="background:#ff8a3d"></i>운동</span>
@@ -766,7 +786,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 
 /* ---------- busyness index ---------- */
 function buildIndex(){
-  index = new Map(); tlCache.clear(); recCache.clear();
+  index = new Map(); tlCache.clear(); recCache.clear(); planCache = null;
   const get = k => { if(!index.has(k)) index.set(k,{items:[], iv:[], allDay:0}); return index.get(k); };
   for(const ev of S.events){
     ev.title = cleanTitle(ev.title);
@@ -818,6 +838,7 @@ const CAT = {
 };
 /* 휴식: 개인 시간으로 계산(바쁨에 안 들어가고 빈 시간에 포함), 이동·준비 시간 없음 */
 function isRest(t){ return /휴식|쉬기|쉬는\s*시간|낮잠|휴게|멍\s*때리기|힐링|(?<![A-Za-z])(?:rest|break|nap)(?![A-Za-z])/i.test(t); }
+const TASK_C = '#c4b5fd';   // 과제 배치 색
 const SUBJ = [
   {k:'read', name:'독서', c:'#34d399'}, {k:'ai', name:'AI 작업', c:'#38bdf8'},
   {k:'jp', name:'일본어', c:'#f472b6'}, {k:'en', name:'영어', c:'#a3e635'}
@@ -877,22 +898,28 @@ const RX_AI_MEET = /(?<![A-Za-z])AI(?![A-Za-z])|에이아이|인공지능/i;
    - 모임(운동이 아니면서 사람 이름·지역·학교·만남 관련 말이 있는 일정): 앞뒤 이동 30분 + 출발 전 준비 1시간
    - AI 모임: 앞뒤 이동 1시간 + 출발 전 준비 1시간
    - AI 작업(집에서 혼자): 이동·준비 없음
-   - 일본어: 앞뒤 이동 30분 + 준비 1시간 (같은 날 2번이면 먼저 하는 일정에만 준비)
+   - 일본어 모임: 앞뒤 이동 1시간 + 준비 1시간 (같은 날 2번이면 먼저 하는 일정에만 준비)
+   - 일본어 공부(집에서 혼자 · 책 과제 · 듀오링고): 이동·준비 없음
    - 강남·송파 (제목이나 장소에 있으면): 이동을 앞뒤 30분으로 (준비 시간은 활동 규칙 그대로) */
 const BUFFER = {
   exercise:{pre:20, post:20, prep:0},
   badminton:{pre:20, post:20, prep:60},
   meet:{pre:30, post:30, prep:60},
-  japanese:{pre:30, post:30, prep:60},
+  japanese:{pre:60, post:60, prep:60},
   aiMeet:{pre:60, post:60, prep:60}
 };
 const RX_BADMINTON = /배드민턴|밷민|배드/;
 const RX_TRAVEL20 = /플룻|플루트|flute/i;
 const RX_JAPANESE = /일본어|일어|日本語|japanese|jlpt/i;
+/* 일본어 모임(밖) vs 일본어 공부(집에서 혼자): 공부·숙제·과제·작업·복습·단어·교재·혼자·집에서·듀오링고가 있으면 혼자 (모임·스터디·수업 같은 말이 같이 있으면 모임) */
+const RX_JP_SOLO = /공부|숙제|과제|작업|복습|단어|교재|혼자|집에서|듀오링고|duolingo/i;
+const isJpSolo = t => (RX_JAPANESE.test(t) || /듀오링고|duolingo/i.test(t)) && RX_JP_SOLO.test(t) && !/모임|스터디|밋업|meetup|미팅|수업|레슨|회화|클래스|class/i.test(t);
+const isJpMeet = t => RX_JAPANESE.test(t) && !isJpSolo(t);
 const RX_FAR = /강남|송파/;
 const bufferOf = (t, startMin, place, firstJapanese) => {
   if(isRest(t)) return null;
   let r = null;
+  if(isJpSolo(t)) return null;                                   // 집에서 혼자 하는 일본어(공부·숙제·듀오링고)는 이동 없음
   if(RX_JAPANESE.test(t)) r = {...BUFFER.japanese, prep: firstJapanese ? 60 : 0};
   else if(RX_BADMINTON.test(t)) r = startMin < 7*60 ? BUFFER.exercise : BUFFER.badminton;
   else if(categorize(t) === 'exercise' || RX_TRAVEL20.test(t)) r = BUFFER.exercise;
@@ -913,23 +940,29 @@ function timeline(key){
     if(it.allDay) continue;
     const a = Math.floor((it.s - base) / 6e5), z = Math.ceil((it.e - base) / 6e5);
     if(z <= a) continue;
-    fillRange(a, z, {cat:categorize(it.ev.title), label:it.ev.title, id:it.ev.id});
-    occ.push({a, z, title:it.ev.title, place:it.ev.location || ''});
+    const o = {cat:categorize(it.ev.title), label:it.ev.title, id:it.ev.id};
+    fillRange(a, z, o);
+    occ.push({a, z, o, title:it.ev.title, place:it.ev.location || ''});
   }
   // 저녁 약속(17:00–20:30 사이에 걸친 모임)이 있는 날은 자동 저녁 식사를 넣지 않음
   const dinnerOut = occ.some(e => e.a < (20.5 - T0)*SPH && e.z > (17 - T0)*SPH && isMeet(e.title, e.place));
+  // 저녁 약속(17시 이후에 시작하는 모임)은 끝나는 시간과 상관없이 21시까지 이어지는 걸로 봄
+  for(const e of occ) if(e.a >= (17 - T0)*SPH && e.a < NS && e.z < NS && isMeet(e.title, e.place)){ fillRange(e.z, NS, e.o); e.z = NS; }
+  // 17–19시에 시작하는 운동(예: 17–20시 배드민턴)이 있으면 출발 직전에 저녁을 30분 간단히 (준비는 그 앞으로)
+  const eveEx = occ.find(e => e.a >= (17 - T0)*SPH && e.a < (19 - T0)*SPH && categorize(e.title) === 'exercise');
   // 이동·준비 시간 (일정이 우선, 빈 칸만 채움)
   occ.sort((x, y) => x.a - y.a);
   let seenJapanese = false;
   for(const e of occ){
-    const isJp = RX_JAPANESE.test(e.title);
+    const isJp = isJpMeet(e.title);
     const r = bufferOf(e.title, T0*60 + e.a*SLOT, e.place, isJp && !seenJapanese);
     if(isJp) seenJapanese = true;
     if(!r) continue;
-    const pre = r.pre/SLOT, post = r.post/SLOT, prep = r.prep/SLOT;
+    const pre = r.pre/SLOT, post = r.post/SLOT, prep = r.prep/SLOT, eat = e === eveEx ? 3 : 0;
     fillRange(e.a - pre, e.a, {cat:'travel', label:'이동', id:'travel'});
     fillRange(e.z, e.z + post, {cat:'travel', label:'이동', id:'travel'});
-    if(prep) fillRange(e.a - pre - prep, e.a - pre, {cat:'prep', label:'준비', id:'prep'});
+    if(eat) fillRange(e.a - pre - eat, e.a - pre, {cat:'meal', label:'저녁(간단히)', id:'dinner'});
+    if(prep) fillRange(e.a - pre - eat - prep, e.a - pre - eat, {cat:'prep', label:'준비', id:'prep'});
   }
   const idx = h => Math.round((h - T0) * SPH);
   const fillH = (h0, h1, o) => fillRange(idx(h0), idx(h1), o);
@@ -956,7 +989,7 @@ function timeline(key){
     place([12, 12.5, 11.5, 13, 11, 13.5], 60, {cat:'meal', label:'점심', id:'lunch'}, 10.5, 15);
   }
   place([7, 7.5, 6.5, 8, 6, 8.5], 30, {cat:'meal', label:'아침', id:'breakfast'}, 5.5, 10);
-  if(!dinnerOut) place([18, 18.5, 17.5, 19, 17, 19.5], 60, {cat:'meal', label:'저녁', id:'dinner'}, 16, 21);
+  if(!eveEx && !dinnerOut) place([18, 18.5, 17.5, 19, 17, 19.5], 60, {cat:'meal', label:'저녁', id:'dinner'}, 16, 21);
   const count = f => slots.filter(f).length / SPH;
   const r = {
     slots,
@@ -967,6 +1000,76 @@ function timeline(key){
   tlCache.set(key, r); return r;
 }
 
+/* ---------- 과제 배치 (최우선): 예상 소요시간이 있는 과제를 마감이 빠른 것부터,
+   오늘(또는 과제 주의 첫날)~마감일 사이에서 과제 시간이 가장 적은 날에 최대 1시간씩 나눠 빈 시간에 넣음.
+   마감이 없으면 그 주 토요일까지. 06시 이후를 먼저 쓰고, 오늘은 지금 이후 시간만 씀. ---------- */
+let planCache = null;
+function taskPlan(){
+  if(planCache) return planCache;
+  const days = new Map(), left = {}, byId = new Map(), tk = keyOf(today), now = new Date();
+  const nowIdx = Math.ceil(((now.getHours() - T0)*60 + now.getMinutes()) / SLOT);
+  const dayOf = k => {
+    if(!days.has(k)){
+      const occ = Array(NS).fill(null);
+      if(k === tk) for(let j = 0; j < Math.min(NS, nowIdx); j++) occ[j] = 'past';
+      days.set(k, {slots: timeline(k).slots, occ, load: 0});
+    }
+    return days.get(k);
+  };
+  const free = (D, j) => !D.slots[j] && !D.occ[j];
+  const noon = (12 - T0)*SPH;
+  const findRun = (D, want) => {
+    const min = Math.min(want, SPH/2);
+    for(const [from, to] of [[noon, NS], [SPH, noon], [0, SPH]]){   // 오후·저녁 → 오전(06시~) → 05시대 순
+      let bestA = -1, bestL = 0;
+      for(let j = from; j < to;){
+        if(!free(D, j)){ j++; continue; }
+        let z = j; while(z < to && free(D, z)) z++;
+        if(z - j >= want) return [j, want];
+        if(z - j > bestL){ bestA = j; bestL = z - j; }
+        j = z;
+      }
+      if(bestL >= min) return [bestA, bestL];
+    }
+    return null;
+  };
+  const list = S.tasks.filter(t => t.hours > 0)
+    .map(t => ({t, end: t.due || keyOf(addDays(parseLocal(t.week), 6))}))
+    .sort((a, b) => a.end.localeCompare(b.end) || a.t.ts - b.t.ts);
+  const placed = new Map();   // 과제 id → [[날짜키, 시작칸, 길이], ...]
+  for(const {t, end} of list){
+    byId.set(t.id, t); placed.set(t.id, []);
+    let need = Math.round(t.hours * SPH);
+    const w0 = parseLocal(t.from || t.week), s0 = w0 > today ? w0 : today;   // from: 그 날부터 (듀오링고처럼 날짜가 정해진 과제)
+    let e0 = parseLocal(end); if(e0 < today) e0 = today;      // 마감이 지난 과제는 오늘 바로
+    const ks = []; for(let d = s0; d <= e0 && ks.length < 60; d = addDays(d, 1)) ks.push(keyOf(d));
+    for(let guard = 0; need > 0 && guard < 400; guard++){
+      let best = null, run = null;
+      for(const k of ks){
+        const D = dayOf(k); if(best && D.load >= best.load) continue;
+        const r = findRun(D, Math.min(need, SPH));
+        if(r){ best = D; run = r; }
+      }
+      if(!best) break;
+      for(let j = run[0]; j < run[0] + run[1]; j++) best.occ[j] = t.id;
+      best.load += run[1]; need -= run[1];
+      placed.get(t.id).push([ks.find(k => days.get(k) === best), run[0], run[1]]);
+    }
+    left[t.id] = need / SPH;
+  }
+  // 마감·시간이 같은 과제(영어단어 Day 1, 2, 3…)는 먼저 등록한 것이 먼저 오도록 자리를 맞바꿈
+  const groups = new Map();
+  for(const {t, end} of list){ const p = placed.get(t.id); if(p.length !== 1) continue; const g = `${end}|${t.from || ''}|${p[0][2]}`; if(!groups.has(g)) groups.set(g, []); groups.get(g).push(t); }
+  for(const ts of groups.values()){
+    if(ts.length < 2) continue;
+    const spots = ts.map(t => placed.get(t.id)[0]).sort((x, y) => x[0].localeCompare(y[0]) || x[1] - y[1]);
+    ts.forEach((t, n) => { const [k, a, len] = spots[n]; placed.set(t.id, [spots[n]]); const occ = days.get(k).occ; for(let j = a; j < a + len; j++) occ[j] = t.id; });
+  }
+  return planCache = {days, left, byId};
+}
+/* 그 날 과제 칸: 과제 id 배열(과제 없는 칸은 null) */
+const planDay = k => { const D = taskPlan().days.get(k); return D ? D.occ.map(x => x === 'past' ? null : x) : null; };
+
 /* balanced study plan: each week (Mon–Sun), chunks of free time go to the subject with the least hours so far */
 const monday = d => new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay()+6)%7);
 function recWeek(mon){
@@ -974,13 +1077,14 @@ function recWeek(mon){
   const tot = {read:0, ai:0, jp:0, en:0}, days = {};
   for(let di=0; di<7; di++){
     const dk = keyOf(addDays(mon,di)), {slots} = timeline(dk), rec = Array(NS).fill(null), by = {read:0, ai:0, jp:0, en:0};
+    const tp = planDay(dk) || [], taskSlots = tp.filter(Boolean).length;
     const chunks = []; let st = -1;
     for(let j=0;j<=NS;j++){
-      if(j<NS && !slots[j]){ if(st<0) st = j; continue; }
+      if(j<NS && !slots[j] && !tp[j]){ if(st<0) st = j; continue; }
       if(st>=0){ for(let a=st; a<j; a+=SPH){ const len = Math.min(SPH, j-a); if(len >= SPH/2) chunks.push([a, len]); } st = -1; }
     }
     chunks.sort((x,y)=> (y[1]-x[1]) || ((x[0]<SPH)-(y[0]<SPH)) || (x[0]-y[0]));   // 1시간 덩어리 우선, 05시대는 후순위
-    let budget = S.settings.goal*SPH; const chosen = [];
+    let budget = Math.max(0, S.settings.goal*SPH - taskSlots); const chosen = [];   // 과제 시간만큼 공부 추천은 줄임
     for(const c of chunks){ if(budget < SPH/2) break; const len = Math.min(c[1], budget); chosen.push([c[0], len]); budget -= len; }
     chosen.sort((x,y)=>x[0]-y[0]);
     for(const [a,len] of chosen){
@@ -989,7 +1093,7 @@ function recWeek(mon){
       tot[best] += len/SPH; by[best] += len/SPH;
       for(let j=a;j<a+len;j++) rec[j] = best;
     }
-    days[dk] = {rec, by, sum: Object.values(by).reduce((p,c)=>p+c,0)};
+    days[dk] = {rec, by, sum: Object.values(by).reduce((p,c)=>p+c,0), task: taskSlots/SPH};
   }
   const r = {days, tot}; recCache.set(wk, r); return r;
 }
@@ -1039,14 +1143,17 @@ function renderTimeline(k){
   let hours = '';
   for(let h=T0; h<=T1; h+=2) hours += `<span style="top:${(h-T0)*PH}px">${pad(h)}</span>`;
   let blocks = '', i = 0, n = 0;
-  const same = (j, s, r) => s ? (slots[j] && slots[j].cat===s.cat && slots[j].label===s.label && slots[j].id===s.id) : (!slots[j] && rc.rec[j]===r);
+  const tp = planDay(k) || [], plan = taskPlan();
+  const evIds = new Set(((index.get(k) || {}).items || []).map(x => x.ev.id));   // 실제 일정 칸만 클릭해서 수정
+  const same = (j, s, t, r) => s ? (slots[j] && slots[j].cat===s.cat && slots[j].label===s.label && slots[j].id===s.id) : t ? tp[j]===t : (!slots[j] && !tp[j] && rc.rec[j]===r);
   while(i < NS){
-    const s = slots[i], r = !s && showRec ? rc.rec[i] : null;
-    if(!s && !r){ i++; continue; }
-    let j = i+1; while(j < NS && same(j, s, r)) j++;
+    const s = slots[i], t = !s ? tp[i] : null, r = !s && !t && showRec ? rc.rec[i] : null;
+    if(!s && !t && !r){ i++; continue; }
+    let j = i+1; while(j < NS && same(j, s, t, r)) j++;
     const top = i*SH + 1, h = (j-i)*SH - 2, time = `${slotTime(i)}–${j===NS ? '21:00' : slotTime(j)}`;
     const size = j - i >= 5 ? ' tall' : j - i <= 2 ? ' tiny' : '';
-    if(s) blocks += `<div class="blk ${s.cat}${size}" style="top:${top}px;height:${h}px;--c:${CAT[s.cat].c};animation-delay:${n*25}ms" title="${esc(s.label)} ${time}">${esc(s.label)}<small>${time}</small></div>`;
+    if(s) blocks += `<div class="blk ${s.cat}${size}"${evIds.has(s.id) ? ` data-ev="${esc(s.id)}"` : ''} style="top:${top}px;height:${h}px;--c:${CAT[s.cat].c};animation-delay:${n*25}ms" title="${esc(s.label)} ${time}">${esc(s.label)}<small>${time}</small></div>`;
+    else if(t){ const tt = plan.byId.get(t); blocks += `<div class="blk task${size}" style="top:${top}px;height:${h}px;--c:${TASK_C};animation-delay:${n*25}ms" title="과제 · ${esc(tt.title)} ${time}">과제 · ${esc(tt.title)}<small>${time}</small></div>`; }
     else { const sb = subj(r); blocks += `<div class="blk rec${size}" style="top:${top}px;height:${h}px;--c:${sb.c};animation-delay:${n*25}ms" title="추천 · ${sb.name} ${time}">추천 · ${sb.name}<small>${time}</small></div>`; }
     n++; i = j;
   }
@@ -1063,10 +1170,14 @@ function renderTimeline(k){
   $('#allDay').innerHTML = b ? b.items.filter(x=>x.allDay).map(x=>`<span>종일 · ${esc(x.ev.title)}</span>`).join('') : '';
 
   const {blank, buffer} = timeline(k);
-  $('#recBox').innerHTML = (buffer ? `이동·준비에 <b>${fmtH(buffer)}</b>이 들어가요. ` : '') + (rc.sum > 0
+  const taskNames = [...new Set(tp.filter(Boolean))].map(id => plan.byId.get(id).title);
+  $('#recBox').innerHTML = (buffer ? `이동·준비에 <b>${fmtH(buffer)}</b>이 들어가요. ` : '')
+    + (rc.task > 0 ? `과제 <b>${fmtH(rc.task)}</b>을 가장 먼저 넣었어요 (${taskNames.map(esc).join(', ')}). ` : '')
+    + (rc.sum > 0
     ? `빈 시간 <b>${fmtH(blank)}</b> 중 <b>${fmtH(rc.sum)}</b>을 공부에 나눠 봤어요.
        <div class="rec-chips">${SUBJ.filter(s=>rc.by[s.k]>0).map(s=>`<span style="color:${s.c}">${s.name} ${fmtH(rc.by[s.k])}</span>`).join('')}</div>
-       이번 주에 덜 한 과목부터 채웠고, 나머지 ${fmtH(Math.max(0, blank-rc.sum))}는 쉬는 시간으로 비워 뒀어요.`
+       이번 주에 덜 한 과목부터 채웠고, 나머지 ${fmtH(Math.max(0, blank-rc.sum-rc.task))}는 쉬는 시간으로 비워 뒀어요.`
+    : rc.task > 0 ? `남은 빈 시간 ${fmtH(Math.max(0, blank - rc.task))}는 쉬는 시간으로 비워 뒀어요.`
     : '빈 시간이 거의 없는 날이라 공부 추천은 쉬어 갈게요. 오늘은 휴식이 우선이에요.');
   const dd = parseLocal(k), wdDay = dd.getDay()>=1 && dd.getDay()<=5;
   if(wdDay){
@@ -1129,9 +1240,12 @@ function render(dir = 0){
       <div class="top"><span class="num">${d.getDate()}</span><span class="tr">${dueCnt[k]?`<span class="tb" title="마감 과제 ${dueCnt[k]}개">과제 ${dueCnt[k]}</span>`:''}</span></div>
       <div class="titles">${titles}</div>
       <div class="free">여유 <b>${fmtH(inf.free)}</b></div>
+      <div class="busy"><b>${fmtHC(inf.busy)}</b><small>여유 ${fmtHC(inf.free)}</small></div>
     </button>`;
   }
   grid.innerHTML = html;
+  $('#cal').classList.toggle('compact', !!S.settings.compact);
+  $('#btnCompact').setAttribute('aria-pressed', String(!!S.settings.compact));
   renderTasks();
   clRefresh();
   if(dir && !reduced){
@@ -1413,7 +1527,9 @@ function taskItems(wk){
       const d = parseLocal(t.due), cls = d < today ? 'over' : +d === +today ? 'today' : '';
       due = `<span class="due ${cls}">${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]})${cls==='over' ? ' 지남' : cls==='today' ? ' 오늘' : '까지'}</span>`;
     }
-    return `<li class="task" data-id="${t.id}" style="animation-delay:${i*40}ms"><label><input type="checkbox" aria-label="${esc(t.title)} 완료"><span class="tt">${esc(t.title)}</span></label>${due}</li>`;
+    const miss = t.hours > 0 ? taskPlan().left[t.id] || 0 : 0;
+    const hrs = t.hours > 0 ? `<span class="hrs${miss > 0 ? ' miss' : ''}" title="${miss > 0 ? `마감 전 빈 시간이 모자라 ${fmtH(miss)}을 못 넣었어요` : '빈 시간에 먼저 배치했어요'}">${fmtHC(t.hours)}${miss > 0 ? ` · ${fmtHC(miss)} 부족` : ''}</span>` : '';
+    return `<li class="task" data-id="${t.id}" style="animation-delay:${i*40}ms"><label><input type="checkbox" aria-label="${esc(t.title)} 완료"><span class="tt">${esc(t.title)}</span></label>${hrs}${due}</li>`;
   }).join('');
 }
 function renderTasks(){
@@ -1449,9 +1565,33 @@ $('#tNext').onclick = () => { taskWeek = addDays(taskWeek,7); renderTasks(); };
 $('#taskForm').onsubmit = e => {
   e.preventDefault();
   const title = $('#tTitle').value.trim(); if(!title) return;
-  S.tasks.push({id:uid(), week:keyOf(taskWeek), title, due:$('#tDue').value || null, ts:Date.now()});
-  $('#tTitle').value = ''; save(); render();
+  const hours = Math.min(40, Math.max(0, Math.round((parseFloat($('#tHours').value) || 0) * 6) / 6));   // 10분 단위
+  S.tasks.push({id:uid(), week:keyOf(taskWeek), title, due:$('#tDue').value || null, hours: hours || null, ts:Date.now()});
+  $('#tTitle').value = ''; $('#tHours').value = ''; save(); render();
+  if(hours) toast(`‘${title}’ ${fmtH(hours)}을 마감 전 빈 시간에 먼저 배치했어요`);
 };
+/* 12월 영어 단어: 매주 5일치(1일치 = 1시간)를 과제로 한 번만 넣음. 마감은 그 주 토요일(마지막 주는 12/31) */
+function ensurePresets(){
+  if((S.presetVer || 0) >= 1) return;
+  const weeks = ['2026-11-29', '2026-12-06', '2026-12-13', '2026-12-20', '2026-12-27'];
+  let n = 0;
+  weeks.forEach((wk, w) => {
+    const sat = addDays(parseLocal(wk), 6), due = w === weeks.length - 1 ? '2026-12-31' : keyOf(sat);
+    for(let i = 0; i < 5; i++){ n++; S.tasks.push({id:uid(), week:wk, title:`영어단어 Day ${n} 외우기`, due, hours:1, ts:Date.now() + n, src:'preset'}); }
+  });
+  S.presetVer = 1; save();
+}
+/* 듀오링고 일본어: 12월 동안 매주 월–토 6일, 하루 30분. 날짜가 정해진 과제(from = due = 그 날) */
+function ensureDuolingo(){
+  if((S.presetVer || 0) >= 2) return;
+  let n = 0;
+  for(let d = parseLocal('2026-11-30'); d <= parseLocal('2026-12-31'); d = addDays(d, 1)){
+    if(d.getDay() === 0) continue;        // 일요일은 쉬는 날
+    const k = keyOf(d);
+    S.tasks.push({id:uid(), week:keyOf(sunday(d)), title:`듀오링고 일본어 ${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]})`, from:k, due:k, hours:0.5, ts:Date.now() + 100 + n++, src:'preset'});
+  }
+  S.presetVer = 2; save();
+}
 function seedTasks(){
   const mon = sunday(today), d = i => keyOf(addDays(mon,i));
   [['3D 웹사이트 과제 배포하기', 2], ['배포 링크 · 캡처 · 프롬프트 제출', 3], ['AI 코딩 강의 2강 듣기', 4], ['일본어 단어 50개 외우기', 5], ['영어 쉐도잉 3회', 6], ['읽던 책 100쪽 읽기', null]]
@@ -1465,6 +1605,7 @@ let tt; function toast(msg){ const t = $('#toast'); t.textContent = msg; t.class
 $('#grid').addEventListener('click', e=>{ const b = e.target.closest('.day'); if(b) openDay(b.dataset.k); });
 $('#freeList').addEventListener('click', e=>{ const b = e.target.closest('.free-item'); if(b) openDay(b.dataset.k); });
 $('#guard').addEventListener('click', e=>{ const b = e.target.closest('[data-k]'); if(b) openDay(b.dataset.k); });
+$('#btnCompact').onclick = () => { S.settings.compact = !S.settings.compact; save(); render(); };
 $('#prev').onclick = () => { view = new Date(view.getFullYear(), view.getMonth()-1, 1); render(-1); };
 $('#next').onclick = () => { view = new Date(view.getFullYear(), view.getMonth()+1, 1); render(1); };
 $('#btnToday').onclick = () => { const d = view < today ? 1 : -1; view = new Date(today.getFullYear(), today.getMonth(), 1); render(d); openDay(keyOf(today)); };
@@ -1585,10 +1726,13 @@ function addEvent(rawTitle, all, startHM, endHM){
     ghost.textContent = `${hm(a)}–${hm(z)}`;
   };
   const clearGhost = () => { if(ghost) ghost.remove(); ghost = null; };
-  const close = () => { pop.hidden = true; clearGhost(); };
-  const open = (a, z) => {
+  let editId = null;                                                   // 있는 일정을 고치는 중이면 그 일정 id
+  const close = () => { pop.hidden = true; clearGhost(); editId = null; };
+  const open = (a, z, ev) => {
+    editId = ev ? ev.id : null;
+    $('#tpOk').textContent = ev ? '저장' : '추가'; $('#tpDel').hidden = !ev;
     showGhost(a, z);
-    $('#tpStart').value = hm(a); $('#tpEnd').value = hm(z); $('#tpTitle').value = '';
+    $('#tpStart').value = hm(a); $('#tpEnd').value = hm(z); $('#tpTitle').value = ev ? ev.title : '';
     const t = track(), top = t.offsetTop + (z - T0*60) / 60 * PH + 6;
     pop.style.top = `${Math.min(top, t.offsetTop + t.offsetHeight - 10)}px`;
     pop.hidden = false;
@@ -1597,6 +1741,8 @@ function addEvent(rawTitle, all, startHM, endHM){
   const yOf = e => e.clientY - track().getBoundingClientRect().top;
   tl.addEventListener('pointerdown', e => {
     const t = track(); if(!t || !t.contains(e.target) || e.button) return;
+    const eb = e.target.closest('.blk[data-ev]');
+    if(eb){ drag = {edit: eb.dataset.ev}; return; }                   // 일정 칸: 놓으면 수정 창
     const a = minFloor(yOf(e));
     drag = {a, z: a + 60, mouse: e.pointerType === 'mouse', moved: false};
     if(drag.mouse){ e.preventDefault(); showGhost(drag.a, Math.min(T1*60, drag.z)); }
@@ -1614,14 +1760,42 @@ function addEvent(rawTitle, all, startHM, endHM){
     if(!drag) return;
     const d = drag; drag = null;
     if(!track() || (!d.mouse && !track().contains(e.target))){ clearGhost(); return; }
+    if(d.edit){ openEdit(d.edit); return; }
     const [a, z] = d.moved ? span(d.a, minAt(yOf(e))) : [d.a, Math.min(T1*60, d.a + 60)];
     open(a, z);
   });
+  // 있는 일정 칸 클릭 → 그 일정의 시간·이름으로 채운 창 (여러 날에 걸친 일정은 이 날 안의 부분에 맞춰 띄움)
+  const openEdit = id => {
+    const ev = S.events.find(x => x.id === id); if(!ev || ev.allDay) return;
+    const day = parseLocal(openKey), s = parseLocal(ev.start), en = parseLocal(ev.end);
+    const m = d => Math.round((d - day) / 6e4);
+    const a = Math.max(T0*60, Math.min(T1*60 - SNAP, m(s))), z = Math.max(a + 10, Math.min(T1*60, m(en)));
+    open(a, z, ev);
+    $('#tpStart').value = fmtTime(s); $('#tpEnd').value = fmtTime(en);   // 입력칸엔 실제 시간
+    setTimeout(() => $('#tpTitle').select(), 40);
+  };
   $('#tpForm').onsubmit = e => {
     e.preventDefault();
     const s = $('#tpStart').value, en = $('#tpEnd').value;
     if(!s || !en) return;
+    if(editId){
+      const ev = S.events.find(x => x.id === editId), title = $('#tpTitle').value.trim();
+      if(!ev || !title) return;
+      const d0 = parseLocal(ev.start), [sh, sm] = s.split(':').map(Number), [eh, em] = en.split(':').map(Number);
+      const st = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate(), sh, sm);
+      let et = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate(), eh, em);
+      if(et <= st) et = addDays(et, 1);
+      const data = {title, allDay:false, start:isoLocal(st), end:isoLocal(et)};
+      Object.assign(ev, data); rememberOverride(ev, data);
+      close(); save(); render(); openDay(openKey); toast('일정을 수정했어요');
+      return;
+    }
     if(addEvent($('#tpTitle').value, false, s, en)) close();
+  };
+  $('#tpDel').onclick = () => {
+    const ev = S.events.find(x => x.id === editId); if(!ev) return close();
+    rememberOverride(ev, {deleted:true});
+    S.events = S.events.filter(x => x.id !== ev.id); close(); save(); render(); openDay(openKey); toast('일정을 삭제했어요');
   };
   $('#tpCancel').onclick = close;
   pop.addEventListener('click', e => {
@@ -1749,6 +1923,7 @@ async function startSession(id, token){
     if(!cached){ S = fresh(); toast(e.message); }
   }
   if(!dirty) setSync('ok');
+  ensurePresets(); ensureDuolingo();
   hideAuth(); startApp();
   if(!S.events.length && !S.tasks.length) setTimeout(()=>toast('📷 사진이나 네이버 .ics로 일정을 가져와 보세요'), 900);
 }
