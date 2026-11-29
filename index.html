@@ -178,6 +178,16 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:none;border-ra
 .ev .del{width:26px;height:26px;border-radius:50%;border:none;background:transparent;color:var(--muted);cursor:pointer;font-size:16px;line-height:1}
 .ev .del:hover{background:rgba(255,80,80,.15);color:#ff8080}
 .empty{font-size:13px;color:var(--muted);padding:6px 2px}
+.ev .edit{width:26px;height:26px;border-radius:50%;border:none;background:transparent;color:var(--muted);cursor:pointer;font-size:13px}
+.ev .edit:hover{background:rgba(255,255,255,.08);color:#fff}
+.ev.editing{flex-direction:column;align-items:stretch;border-color:var(--line-2);background:rgba(255,255,255,.05)}
+.ev-form{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.ev-form input[type=text],.ev-form input[type=date],.ev-form input[type=time]{min-width:0;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;outline:none;color-scheme:dark}
+.ev-form input:focus{border-color:hsla(var(--h),85%,60%,.6)}
+.ev-form .full{grid-column:1 / -1}
+.ev-form .row{grid-column:1 / -1;display:flex;gap:6px;align-items:center;justify-content:space-between}
+.ev-form .row div{display:flex;gap:6px}
+.ev .tag.preset{background:rgba(56,189,248,.15);color:#7dd3fc}
 .sec-title{font-size:11px;letter-spacing:.2em;color:var(--muted);font-weight:600;margin:22px 0 10px}
 .add{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .add input[type=text]{flex:1 1 100%}
@@ -475,6 +485,7 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
 <div class="toast" id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="schedule.js"></script>
 <script>
 (() => {
 'use strict';
@@ -492,7 +503,7 @@ function load(){
   }catch(e){}
   return fresh();
 }
-function fresh(){ return {events:[], memos:{}, tasks:[], done:{}, settings:{full:9, allDay:6, goal:4, showRec:true}, seeded:false}; }
+function fresh(){ return {events:[], memos:{}, tasks:[], done:{}, overrides:{}, presetVer:0, presetTasks:[], settings:{full:9, allDay:6, goal:4, showRec:true}, seeded:false}; }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
 
 const today = new Date(); today.setHours(0,0,0,0);
@@ -848,11 +859,12 @@ function openDay(k){
   type(memo || summarize(k, inf));
   $('#mSummarySrc').textContent = memo ? '✎ 내가 쓴 한 줄 요약' : '✦ 일정으로 자동 생성한 한 줄 요약';
   $('#evList').innerHTML = inf.items.length ? inf.items.map((it,i)=>`
-    <div class="ev" style="animation-delay:${i*50}ms">
+    <div class="ev" data-id="${it.ev.id}" style="animation-delay:${i*50}ms">
       <span class="time">${it.allDay ? '종일' : `${fmtTime(it.s)} – ${fmtTime(it.e)}`}</span>
       <span class="ttl"><i style="display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:8px;background:${CAT[categorize(it.ev.title)].c}"></i>${esc(it.ev.title)}</span>
-      ${it.ev.src==='naver'?'<span class="tag naver">NAVER</span>':it.ev.src==='sample'?'<span class="tag">샘플</span>':''}
-      <button class="del" data-id="${it.ev.id}" aria-label="삭제">×</button>
+      ${it.ev.src==='naver'?'<span class="tag naver">NAVER</span>':it.ev.src==='sample'?'<span class="tag">샘플</span>':it.ev.src==='preset'?'<span class="tag preset">사진</span>':''}
+      <button class="edit" data-id="${it.ev.id}" aria-label="수정" title="수정">✎</button>
+      <button class="del" data-id="${it.ev.id}" aria-label="삭제" title="삭제">×</button>
     </div>`).join('') : '<p class="empty">등록된 일정이 없어요.</p>';
   $('#recToggle').checked = S.settings.showRec;
   const mon = sunday(d);
@@ -1079,7 +1091,46 @@ $('#taskForm').onsubmit = e => {
 function seedTasks(){
   const mon = sunday(today), d = i => keyOf(addDays(mon,i));
   [['3D 웹사이트 과제 배포하기', 2], ['배포 링크 · 캡처 · 프롬프트 제출', 3], ['AI 코딩 강의 2강 듣기', 4], ['일본어 단어 50개 외우기', 5], ['영어 쉐도잉 3회', 6], ['읽던 책 100쪽 읽기', null]]
-    .forEach(([title, i], n)=> S.tasks.push({id:uid(), week:keyOf(mon), title, due: i==null ? null : d(i), ts:Date.now()+n}));
+    .forEach(([title, i], n)=> S.tasks.push({id:uid(), week:keyOf(mon), title, due: i==null ? null : d(i), ts:Date.now()+n, src:'sample'}));
+}
+
+/* ---------- preset data (schedule.js, transcribed from photos) ---------- */
+function applyPreset(P){
+  if(S.presetVer === P.version) return;
+  let drop = 0;
+  if((P.events||[]).length) S.events = S.events.filter(e=>e.src!=='preset' && e.src!=='sample');
+  if((P.tasks||[]).length) S.tasks = S.tasks.filter(t=>t.src!=='sample');
+  for(const p of P.events||[]){
+    if(!p.date || !p.title) continue;
+    if(DROP_RX.test(p.title)){ drop++; continue; }
+    const id = 'p:' + (p.id || `${p.date}|${p.start||''}|${p.title}`);
+    const o = S.overrides[id] || {};
+    if(o.deleted) continue;
+    const day = parseLocal(p.date);
+    let ev;
+    if(!p.start){
+      const last = p.endDate ? parseLocal(p.endDate) : day;
+      ev = {id, title:p.title, allDay:true, start:keyOf(day), end:keyOf(addDays(last,1)), src:'preset'};
+    } else {
+      const [sh,sm] = p.start.split(':').map(Number), [eh,em] = (p.end || p.start).split(':').map(Number);
+      const s = new Date(day.getFullYear(),day.getMonth(),day.getDate(),sh,sm);
+      let en = p.end ? new Date(day.getFullYear(),day.getMonth(),day.getDate(),eh,em) : new Date(+s + 36e5);
+      if(en <= s) en = addDays(en,1);
+      ev = {id, title:p.title, allDay:false, start:isoLocal(s), end:isoLocal(en), src:'preset'};
+    }
+    const {deleted, ...rest} = o;
+    S.events.push(Object.assign(ev, rest));
+  }
+  for(const t of P.tasks||[]){
+    if(!t.title) continue;
+    const id = 'pt:' + (t.id || `${t.due||t.week||''}|${t.title}`);
+    if(S.presetTasks.includes(id)) continue;
+    S.presetTasks.push(id);
+    const base = t.due ? parseLocal(t.due) : t.week ? parseLocal(t.week) : today;
+    S.tasks.push({id, week:keyOf(sunday(base)), title:t.title, due:t.due||null, ts:Date.now()+S.tasks.length, src:'preset'});
+  }
+  S.presetVer = P.version; S.seeded = true; save();
+  setTimeout(()=>toast(`사진 일정 ${(P.events||[]).length - drop}개를 반영했어요` + (drop ? ` (‘목표·달성’ ${drop}개 폐기)` : '')), 800);
 }
 
 /* ---------- toast ---------- */
@@ -1105,9 +1156,56 @@ document.addEventListener('keydown', e=>{
     if(e.key==='ArrowRight') $('#next').click();
   }
 });
+/* ---------- edit / delete events ---------- */
+function rememberOverride(ev, data){
+  if(ev.src !== 'preset') return;
+  S.overrides[ev.id] = Object.assign(S.overrides[ev.id] || {}, data);
+}
 $('#evList').addEventListener('click', e=>{
-  const b = e.target.closest('.del'); if(!b) return;
-  S.events = S.events.filter(x=>x.id!==b.dataset.id); save(); render(); openDay(openKey);
+  const del = e.target.closest('.del');
+  if(del){
+    const ev = S.events.find(x=>x.id===del.dataset.id);
+    if(ev) rememberOverride(ev, {deleted:true});
+    S.events = S.events.filter(x=>x.id!==del.dataset.id); save(); render(); openDay(openKey); toast('일정을 삭제했어요');
+    return;
+  }
+  const ed = e.target.closest('.edit');
+  if(ed){
+    const ev = S.events.find(x=>x.id===ed.dataset.id); if(!ev) return;
+    const row = ed.closest('.ev'), s = parseLocal(ev.start), en = parseLocal(ev.end);
+    row.classList.add('editing');
+    row.innerHTML = `<form class="ev-form" data-id="${ev.id}">
+      <input class="full" type="text" name="ttl" value="${esc(ev.title)}" maxlength="60" required aria-label="일정 이름">
+      <input class="full" type="date" name="date" value="${keyOf(s)}" required aria-label="날짜">
+      <input type="time" name="s" value="${ev.allDay ? '10:00' : fmtTime(s)}" ${ev.allDay?'disabled':''} aria-label="시작">
+      <input type="time" name="e" value="${ev.allDay ? '11:00' : fmtTime(en)}" ${ev.allDay?'disabled':''} aria-label="종료">
+      <div class="row"><label class="chk"><input type="checkbox" name="all" ${ev.allDay?'checked':''}> 종일</label>
+      <div><button type="button" class="btn ghost cancel">취소</button><button class="btn primary">저장</button></div></div>
+    </form>`;
+    row.querySelector('[name=ttl]').focus();
+    return;
+  }
+  if(e.target.closest('.cancel')) openDay(openKey);
+});
+$('#evList').addEventListener('change', e=>{
+  if(e.target.name === 'all'){ const f = e.target.form; f.s.disabled = f.e.disabled = e.target.checked; }
+});
+$('#evList').addEventListener('submit', e=>{
+  e.preventDefault();
+  const f = e.target, ev = S.events.find(x=>x.id===f.dataset.id); if(!ev) return;
+  const title = f.elements.ttl.value.trim(), day = parseLocal(f.date.value);
+  if(!title || isNaN(day)) return;
+  let data;
+  if(f.all.checked) data = {title, allDay:true, start:keyOf(day), end:keyOf(addDays(day,1))};
+  else {
+    const [sh,sm] = f.s.value.split(':').map(Number), [eh,em] = f.e.value.split(':').map(Number);
+    const s = new Date(day.getFullYear(),day.getMonth(),day.getDate(),sh,sm);
+    let en = new Date(day.getFullYear(),day.getMonth(),day.getDate(),eh,em);
+    if(en <= s) en = addDays(en,1);
+    data = {title, allDay:false, start:isoLocal(s), end:isoLocal(en)};
+  }
+  Object.assign(ev, data); rememberOverride(ev, data);
+  save(); render(); openDay(keyOf(day)); toast('일정을 수정했어요');
 });
 $('#memoSave').onclick = () => {
   const v = $('#memoInput').value.trim();
@@ -1220,7 +1318,9 @@ function initBg(){
 }
 
 /* ---------- boot ---------- */
-if(!S.seeded && !S.events.length){ seedSample(); seedTasks(); S.seeded = true; save(); }
+const P = window.PULSE_DATA, hasPreset = !!(P && ((P.events||[]).length || (P.tasks||[]).length));
+if(hasPreset) applyPreset(P);
+else if(!S.seeded && !S.events.length){ seedSample(); seedTasks(); S.seeded = true; save(); }
 render();
 initBg();
 })();
