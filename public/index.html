@@ -795,18 +795,27 @@ const categorize = t => RX_EX.test(t) ? 'exercise' : RX_ST.test(t) ? 'study' : '
 /* 이동·준비 시간 (분)
    - 운동·플룻: 앞뒤 이동 20분
    - 배드민턴: 앞뒤 이동 20분 + 출발 전 준비 1시간 (새벽 = 07시 전에 시작하면 준비 없음)
-   - 모임: 앞뒤 이동 30분 + 출발 전 준비 1시간 */
+   - 모임: 앞뒤 이동 30분 + 출발 전 준비 1시간
+   - 일본어: 앞뒤 이동 30분 + 준비 1시간 (같은 날 2번이면 먼저 하는 일정에만 준비)
+   - 강남·송파 (제목이나 장소에 있으면): 이동을 앞뒤 30분으로 (준비 시간은 활동 규칙 그대로) */
 const BUFFER = {
   exercise:{pre:20, post:20, prep:0},
   badminton:{pre:20, post:20, prep:60},
-  meet:{pre:30, post:30, prep:60}
+  meet:{pre:30, post:30, prep:60},
+  japanese:{pre:30, post:30, prep:60}
 };
 const RX_BADMINTON = /배드민턴|밷민|배드/;
 const RX_TRAVEL20 = /플룻|플루트|flute/i;
-const bufferOf = (t, startMin) => {
-  if(RX_BADMINTON.test(t)) return startMin < 7*60 ? BUFFER.exercise : BUFFER.badminton;
-  if(categorize(t) === 'exercise' || RX_TRAVEL20.test(t)) return BUFFER.exercise;
-  return RX_MEET.test(t) ? BUFFER.meet : null;
+const RX_JAPANESE = /일본어|일어|日本語|japanese|jlpt/i;
+const RX_FAR = /강남|송파/;
+const bufferOf = (t, startMin, place, firstJapanese) => {
+  let r = null;
+  if(RX_JAPANESE.test(t)) r = {...BUFFER.japanese, prep: firstJapanese ? 60 : 0};
+  else if(RX_BADMINTON.test(t)) r = startMin < 7*60 ? BUFFER.exercise : BUFFER.badminton;
+  else if(categorize(t) === 'exercise' || RX_TRAVEL20.test(t)) r = BUFFER.exercise;
+  else if(RX_MEET.test(t)) r = BUFFER.meet;
+  if(RX_FAR.test(`${t} ${place || ''}`)) r = {pre:30, post:30, prep: r ? r.prep : 0};
+  return r;
 };
 const slotTime = i => { const m = T0*60 + i*SLOT; return `${pad(Math.floor(m/60))}:${pad(m%60)}`; };
 const tlCache = new Map(), recCache = new Map();
@@ -822,11 +831,16 @@ function timeline(key){
     const a = Math.floor((it.s - base) / 6e5), z = Math.ceil((it.e - base) / 6e5);
     if(z <= a) continue;
     fillRange(a, z, {cat:categorize(it.ev.title), label:it.ev.title, id:it.ev.id});
-    occ.push({a, z, title:it.ev.title});
+    occ.push({a, z, title:it.ev.title, place:it.ev.location || ''});
   }
   // 이동·준비 시간 (일정이 우선, 빈 칸만 채움)
+  occ.sort((x, y) => x.a - y.a);
+  let seenJapanese = false;
   for(const e of occ){
-    const r = bufferOf(e.title, T0*60 + e.a*SLOT); if(!r) continue;
+    const isJp = RX_JAPANESE.test(e.title);
+    const r = bufferOf(e.title, T0*60 + e.a*SLOT, e.place, isJp && !seenJapanese);
+    if(isJp) seenJapanese = true;
+    if(!r) continue;
     const pre = r.pre/SLOT, post = r.post/SLOT, prep = r.prep/SLOT;
     fillRange(e.a - pre, e.a, {cat:'travel', label:'이동', id:'travel'});
     fillRange(e.z, e.z + post, {cat:'travel', label:'이동', id:'travel'});
@@ -1204,6 +1218,7 @@ function parseICS(text){
     else if(name==='RRULE') cur.rrule = val;
     else if(name==='EXDATE') val.split(',').forEach(v=>{ const x = icsDate(v,p); if(x) cur.ex.push(keyOf(x.d)); });
     else if(name==='STATUS') cur.status = val.toUpperCase();
+    else if(name==='LOCATION') cur.location = val.replace(/\\n/gi,' ').replace(/\\([,;\\])/g,'$1').trim();
   }
   const winS = new Date(today.getFullYear()-1, today.getMonth(), 1), winE = new Date(today.getFullYear()+1, today.getMonth()+1, 1);
   const out = [];
@@ -1216,7 +1231,7 @@ function parseICS(text){
       if(r.ex.includes(keyOf(s))) continue;
       const e = allDay ? addDays(s, Math.max(1, Math.round(len/864e5))) : new Date(+s + len);
       if(e < winS || s > winE) continue;
-      out.push({id:uid(), title:r.title||'(제목 없음)', start: allDay?keyOf(s):isoLocal(s), end: allDay?keyOf(e):isoLocal(e), allDay, src:'naver'});
+      out.push({id:uid(), title:r.title||'(제목 없음)', start: allDay?keyOf(s):isoLocal(s), end: allDay?keyOf(e):isoLocal(e), allDay, src:'naver', ...(r.location ? {location:r.location} : {})});
       if(out.length > 6000) return out;
     }
   }
