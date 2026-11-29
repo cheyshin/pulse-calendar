@@ -273,17 +273,27 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:none;border-ra
 .p-status.loading::before{content:"";display:inline-block;width:12px;height:12px;margin-right:8px;border-radius:50%;border:2px solid rgba(255,255,255,.2);border-top-color:#34d399;vertical-align:-2px;animation:spin .8s linear infinite}
 .p-status.err{color:#ff8a8a}
 .review{display:flex;flex-direction:column;gap:6px;margin-top:10px}
-.rv{display:grid;grid-template-columns:20px 118px 70px 70px minmax(0,1fr);gap:6px;align-items:center}
+.rv{display:grid;grid-template-columns:20px 132px 108px 108px minmax(0,1fr);gap:6px;align-items:center}
 .rv input[type=text],.rv input[type=date],.rv input[type=time]{min-width:0;width:100%;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:9px;padding:7px 8px;font-size:12.5px;outline:none;color-scheme:dark}
 .rv input[type=checkbox]{accent-color:#34d399;width:16px;height:16px}
 .rv.off{opacity:.4}
-.rv.task-rv{grid-template-columns:20px 118px minmax(0,1fr)}
+.rv.task-rv{grid-template-columns:20px 132px minmax(0,1fr)}
 .rv-head{font-size:11px;color:var(--muted);letter-spacing:.12em;margin:14px 0 2px}
 @media (max-width:560px){
   .rv{grid-template-columns:20px 1fr 1fr}
   .rv .rd,.rv .rt{grid-column:2 / 4}.rv .rs{grid-column:2}.rv .re{grid-column:3}
   .rv.task-rv{grid-template-columns:20px 1fr}.rv.task-rv .rd,.rv.task-rv .rt{grid-column:2}
 }
+
+/* text → schedule */
+.nl-text{display:block;width:100%;margin-top:18px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:16px;padding:14px 16px;font:inherit;font-size:14.5px;line-height:1.7;color:inherit;outline:none;resize:vertical;min-height:132px;transition:border-color .25s}
+.nl-text:focus{border-color:rgba(167,139,250,.6)}
+.nl-ex{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+.nl-ex span{font-size:11.5px;color:var(--muted);margin-right:2px}
+.nl-ex button{font-size:12px;padding:5px 10px;border-radius:99px;border:1px solid var(--line);background:rgba(255,255,255,.03);cursor:pointer;transition:border-color .2s}
+.nl-ex button:hover{border-color:var(--line-2)}
+.rv input.guess{border-color:rgba(253,224,71,.65)}
+.nl-hint{font-size:11.5px;color:var(--dim);align-self:center}
 
 .toast{position:fixed;left:50%;bottom:28px;z-index:80;transform:translate(-50%,30px);opacity:0;background:#fff;color:#000;font-size:14px;font-weight:600;padding:12px 20px;border-radius:999px;transition:.45s var(--ease);pointer-events:none;box-shadow:0 20px 50px rgba(0,0,0,.5);max-width:calc(100vw - 32px);text-align:center}
 .toast.show{transform:translate(-50%,0);opacity:1}
@@ -365,6 +375,7 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
       <span class="user-chip" id="userChip" hidden><i id="syncDot" title="저장 상태"></i><span id="userName"></span><button id="btnLogout">로그아웃</button></span>
       <button class="btn" id="btnToday">오늘</button>
       <button class="btn" id="btnPhoto" hidden>📷 사진으로 추가</button>
+      <button class="btn" id="btnText">✍️ 글로 추가</button>
       <button class="btn primary" id="btnAdd">+ 일정</button>
       <button class="btn naver" id="btnImport">N <span class="full">네이버 캘린더 가져오기</span><span class="short">가져오기</span></button>
     </div>
@@ -524,6 +535,24 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
     <div class="row-btns">
       <button class="btn" id="btnSample">샘플 일정 넣기</button>
       <button class="btn danger" id="btnClear">모든 일정 지우기</button>
+    </div>
+  </div>
+</div>
+
+<!-- Text → schedule modal -->
+<div class="overlay" id="textOverlay" role="dialog" aria-modal="true" aria-labelledby="nlTitle">
+  <div class="modal" style="--h:265;width:min(680px,100%)">
+    <button class="close" data-close aria-label="닫기"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="m-date" id="nlTitle">글로 일정 추가<small>말하듯 적으면 날짜·시간·제목을 알아서 나눠 줘요. 한 줄에 하나씩 적어 주세요.</small></div>
+    <textarea id="nlText" class="nl-text" rows="5" spellcheck="false" aria-label="일정 글" placeholder="예)&#10;내일 오후 3시~5시 AI 모임&#10;12월 5일 19:00 배드민턴 2시간&#10;매주 화 목 저녁 7시 수영&#10;금요일까지 3D 웹사이트 과제 제출"></textarea>
+    <div class="nl-ex" id="nlEx"><span>예시 넣기</span><button type="button">내일 오후 3시~5시 AI 모임</button><button type="button">토요일 오전 10시 배드민턴 2시간</button><button type="button">매주 화 목 저녁 7시 수영</button><button type="button">금요일까지 과제 제출</button></div>
+    <p class="p-status" id="nlStatus"></p>
+    <div id="nlReview" hidden>
+      <p class="rv-head" id="nlEvHead"></p>
+      <div class="review" id="nlEvents"></div>
+      <p class="rv-head" id="nlTaskHead"></p>
+      <div class="review" id="nlTasks"></div>
+      <div class="row-btns"><button class="btn primary" id="nlApply">반영하기</button><span class="nl-hint">Ctrl + Enter</span></div>
     </div>
   </div>
 </div>
@@ -1575,6 +1604,220 @@ $('#pApply').onclick = () => {
   save(); render(); hide($('#photoOverlay'));
   pImgs = []; renderThumbs(); $('#pReview').hidden = true; pStatus('', '');
   toast(`사진에서 일정 ${ne}개, 과제 ${nt}개를 반영했어요 ✓` + (dup ? ` (중복 ${dup}개 제외)` : '') + (drop ? ` (‘목표·달성’ ${drop}개 폐기)` : ''));
+};
+
+/*NLP-START*/
+/* ---------- free-text → schedule parser (Korean, rule-based, runs in the browser) ---------- */
+const NLP = (() => {
+  const WD = {'일':0,'월':1,'화':2,'수':3,'목':4,'금':5,'토':6};
+  const MER = '(오전|오후|아침|저녁|밤|새벽|낮|점심)';
+  // one time token → 5 groups: meridiem, hour, colon-minutes, N분, 반
+  const T = MER + '?\\s*(\\d{1,2})(?:\\s*:\\s*(\\d{2})|\\s*시(?!간)(?:\\s*(\\d{1,2})\\s*분|\\s*(반))?)';
+  const RX_RANGE = new RegExp(T + '\\s*(?:~|-|부터|에서)\\s*' + T + '(?:\\s*까지)?');
+  const RX_RANGE2 = new RegExp(MER + '?\\s*(\\d{1,2})\\s*(?:~|-)\\s*' + T + '(?:\\s*까지)?');   // "3~5시"
+  const RX_TIME = new RegExp(T);
+  const RX_DUR = /(\d+)\s*시간(?:\s*(반|(\d+)\s*분))?(?:\s*(?:동안|간))?|(\d+)\s*분\s*(?:동안|간)?/;
+  const RX_TASK = /과제|숙제|제출|마감|레포트|리포트|할\s*일|해야\s*(?:함|해|할|돼)/;
+  const pad2 = n => String(n).padStart(2, '0');
+  const fmt = min => `${pad2(Math.floor(min/60))}:${pad2(min%60)}`;
+
+  function toMin(m, i, inheritPm){
+    const mer = m[i], h = +m[i+1], colon = m[i+2], mn = m[i+3], half = m[i+4];
+    if(h > 24) return null;
+    let H = h, M = colon != null ? +colon : mn != null ? +mn : half ? 30 : 0;
+    if(M > 59) return null;
+    if(mer){
+      if(/오후|저녁|밤/.test(mer)){ if(H < 12) H += 12; }
+      else if(/낮|점심/.test(mer)){ if(H <= 6) H += 12; }
+      else if(H === 12) H = 0;
+    } else if(inheritPm && H < 12) H += 12;
+    else if(H >= 1 && H <= 6 && !(colon != null && m[i+1].length === 2)) H += 12;   // "3시 회의" → 15:00
+    return {min: Math.min(H*60 + M, 24*60 - 1), mer: !!mer, pm: H >= 12};
+  }
+
+  function parseLine(line, base){
+    if(DROP_RX.test(line)) return {events:[], tasks:[], dropped:1};
+    let s = ' ' + line.replace(/：/g, ':').replace(/[∼〜～–—]/g, '~') + ' ';
+    const cut = m => { s = s.slice(0, m.index) + ' '.repeat(m[0].length) + s.slice(m.index + m[0].length); };
+    const each = (rx, fn) => {
+      const g = new RegExp(rx.source, rx.flags.includes('g') ? rx.flags : rx.flags + 'g');
+      let m;
+      while((m = g.exec(s))){ if(fn(m) !== false) cut(m); if(!m[0].length) g.lastIndex++; }
+    };
+    const mk = (y, mo, d) => { const dt = new Date(y, mo-1, d); return dt.getMonth() === mo-1 && dt.getDate() === d ? dt : null; };
+    const guessYear = (mo, d) => { let dt = mk(base.getFullYear(), mo, d); if(dt && dt < addDays(base, -60)) dt = mk(base.getFullYear()+1, mo, d); return dt; };
+
+    const dates = [], weekdays = [];
+    let weekOffset = null, repeat = null, allDay = false;
+
+    /* dates */
+    each(/(\d{4})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})\s*일?/, m => { const d = mk(+m[1], +m[2], +m[3]); if(!d) return false; dates.push(d); });
+    each(/(\d{1,2})\s*월\s*(\d{1,2})\s*일/, m => { const d = guessYear(+m[1], +m[2]); if(!d) return false; dates.push(d); });
+    each(/(?<![\d:])(\d{1,2})[./](\d{1,2})(?![\d:]|\s*시간)/, m => { if(+m[1] > 12) return false; const d = guessYear(+m[1], +m[2]); if(!d) return false; dates.push(d); });
+    each(/(?<!\d)(\d{1,2})\s*일(?![간본요])/, m => {
+      let d = mk(base.getFullYear(), base.getMonth()+1, +m[1]);
+      if(!d) return false;
+      if(d < base) d = mk(base.getFullYear() + (base.getMonth() === 11 ? 1 : 0), (base.getMonth()+1) % 12 + 1, +m[1]);
+      if(!d) return false;
+      dates.push(d);
+    });
+    each(/오늘|금일/, () => { dates.push(base); });
+    each(/내일/, () => { dates.push(addDays(base, 1)); });
+    each(/모레/, () => { dates.push(addDays(base, 2)); });
+    each(/글피/, () => { dates.push(addDays(base, 3)); });
+    each(/(이번|다음|다다음|담)\s*주(?!말)/, m => { weekOffset = {'이번':0, '다음':1, '담':1, '다다음':2}[m[1]]; });
+    each(/매\s*주/, () => { repeat = 'weekly'; });
+    each(/매일/, () => { repeat = 'daily'; });
+    each(/평일/, () => { weekdays.push(1,2,3,4,5); });
+    each(/주말/, () => { weekdays.push(6,0); });
+    each(/([월화수목금토일])요일/, m => { weekdays.push(WD[m[1]]); });
+    each(/(?<=[\s,·/])([월화수목금토일]{1,7})(?=[\s,·/])/, m => { [...m[1]].forEach(c => weekdays.push(WD[c])); });
+
+    /* times */
+    let st = null, en = null, dur = null;
+    each(/하루\s*종일|온종일|종일/, () => { allDay = true; });
+    each(RX_RANGE, m => {
+      if(st) return false;
+      const b = toMin(m, 6), a = toMin(m, 1, false);
+      if(!a || !b) return false;
+      st = a; en = b;
+      if(!m[6] && b.min <= a.min && b.min + 720 < 1440) en = {min: b.min + 720};   // "오후 3시~5시"
+    });
+    if(!st) each(RX_RANGE2, m => {
+      if(st) return false;
+      const b = toMin(m, 3);
+      if(!b) return false;
+      const fake = [null, m[1], m[2], null, null, null];
+      const a = toMin(fake, 1, !m[1] && b.pm);
+      if(!a) return false;
+      st = a; en = b;
+    });
+    if(!st) each(RX_TIME, m => { if(st) return false; st = toMin(m, 1); if(!st) return false; });
+    each(RX_DUR, m => { dur = m[1] != null ? (+m[1]*60 + (m[2] === '반' ? 30 : m[3] ? +m[3] : 0)) : +m[4]; });
+
+    /* title */
+    const isTask = RX_TASK.test(line);
+    let title = s.replace(/[~]+/g, ' ').replace(/\s+/g, ' ').trim();
+    title = title.replace(/^(?:할\s*일\s*[:：]\s*)/, '');
+    for(let k = 0; k < 3; k++){
+      title = title
+        .replace(/^(?:에는|에서|에|부터|까지|[,.·\-])\s*/, '')
+        .replace(/\s*(?:에는|에|부터|까지|[,.·\-])$/, '')
+        .replace(/\s*(?:일정|약속)?\s*(?:이|가)?\s*(?:있어요|있음|있어|있다|예정이에요|예정이야|예정임|예정|잡혀\s*있어|해야\s*(?:해|함|돼|됨)|하기)\s*[.!~]*$/, '')
+        .trim();
+    }
+    if(isTask) title = title.replace(/\s*까지\s*/g, ' ').replace(/\s+/g, ' ').trim();
+    if(!title) return {events:[], tasks:[], skipped:1};
+
+    /* resolve days */
+    let days = [...dates], guessed = false;
+    const uniqW = [...new Set(weekdays)];
+    if(uniqW.length){
+      for(const w of uniqW){
+        if(weekOffset != null){ const mon = addDays(base, -((base.getDay()+6)%7) + 7*weekOffset); days.push(addDays(mon, (w+6)%7)); }
+        else days.push(addDays(base, (w - base.getDay() + 7) % 7));
+      }
+    } else if(weekOffset != null && !dates.length){
+      days.push(addDays(base, -((base.getDay()+6)%7) + 7*weekOffset));
+    }
+    if(!days.length){ days.push(base); guessed = true; }
+    days.sort((a,b) => a - b);
+    if(repeat === 'weekly') days = days.flatMap(d => Array.from({length:8}, (_, k) => addDays(d, 7*k)));
+    if(repeat === 'daily') days = Array.from({length:7}, (_, k) => addDays(days[0], k));
+    days.sort((a,b) => a - b);
+
+    if(isTask) return {events:[], tasks:[{title, due: guessed ? '' : keyOf(days[0])}]};
+    let start = '', end = '';
+    if(st && !allDay){
+      let e = en ? en.min : st.min + (dur || 60);
+      if(e <= st.min) e = Math.min(st.min + 60, 1439);
+      start = fmt(st.min); end = fmt(Math.min(e, 1439));
+    }
+    return {events: days.map(d => ({date: keyOf(d), start, end, title, guessed})), tasks: []};
+  }
+
+  function parse(text, base){
+    const out = {events:[], tasks:[], dropped:0, skipped:0};
+    text.split(/\n|;|(?<=[.!?])\s+/).map(x => x.trim()).filter(Boolean).forEach(line => {
+      const r = parseLine(line, base);
+      out.events.push(...r.events); out.tasks.push(...r.tasks);
+      out.dropped += r.dropped || 0; out.skipped += r.skipped || 0;
+    });
+    return out;
+  }
+  return {parse};
+})();
+/*NLP-END*/
+
+/* ---------- text → schedule UI ---------- */
+function applyRows(evRows, taskRows, src){
+  let ne = 0, nt = 0, dup = 0, drop = 0, firstDay = null;
+  const seen = new Set(S.events.map(e => `${e.title}|${e.start}`));
+  evRows.forEach(row => {
+    if(!row.querySelector('[type=checkbox]').checked) return;
+    const date = row.querySelector('.rd').value, st = row.querySelector('.rs').value, en = row.querySelector('.re').value, title = row.querySelector('.rt').value.trim();
+    if(!date || !title) return;
+    if(DROP_RX.test(title)){ drop++; return; }
+    const day = parseLocal(date);
+    let ev;
+    if(!st) ev = {id:uid(), title, allDay:true, start:date, end:keyOf(addDays(day,1)), src};
+    else {
+      const [sh,sm] = st.split(':').map(Number), s = new Date(day.getFullYear(),day.getMonth(),day.getDate(),sh,sm);
+      let e2 = new Date(+s + 36e5);
+      if(en){ const [eh,em] = en.split(':').map(Number); e2 = new Date(day.getFullYear(),day.getMonth(),day.getDate(),eh,em); if(e2 <= s) e2 = addDays(e2,1); }
+      ev = {id:uid(), title, allDay:false, start:isoLocal(s), end:isoLocal(e2), src};
+    }
+    const k = `${ev.title}|${ev.start}`;
+    if(seen.has(k)){ dup++; return; }
+    seen.add(k); S.events.push(ev); ne++;
+    if(!firstDay || day < firstDay) firstDay = day;
+  });
+  taskRows.forEach(row => {
+    if(!row.querySelector('[type=checkbox]').checked) return;
+    const due = row.querySelector('.rd').value, title = row.querySelector('.rt').value.trim();
+    if(!title) return;
+    if(DROP_RX.test(title)){ drop++; return; }
+    S.tasks.push({id:uid(), week:keyOf(sunday(due ? parseLocal(due) : today)), title, due: due || null, ts: Date.now() + nt, src});
+    nt++;
+  });
+  return {ne, nt, dup, drop, firstDay};
+}
+function nlStatus(cls, msg){ const el = $('#nlStatus'); el.className = 'p-status ' + cls; el.textContent = msg; }
+let nlT = null;
+function nlRun(){
+  const txt = $('#nlText').value;
+  if(!txt.trim()){ $('#nlReview').hidden = true; nlStatus('', ''); return; }
+  const r = NLP.parse(txt, today);
+  const guessed = r.events.filter(e => e.guessed).length;
+  $('#nlEvHead').hidden = !r.events.length;
+  $('#nlEvHead').textContent = `일정 ${r.events.length}개 · 날짜 / 시작 / 종료 / 제목 (시간이 비어 있으면 종일 일정)`;
+  $('#nlEvents').innerHTML = r.events.map(e => `<div class="rv"><input type="checkbox" checked aria-label="반영"><input class="rd${e.guessed ? ' guess' : ''}" type="date" value="${esc(e.date)}" aria-label="날짜"${e.guessed ? ' title="날짜가 없어서 오늘로 넣었어요"' : ''}><input class="rs" type="time" value="${esc(e.start)}" aria-label="시작"><input class="re" type="time" value="${esc(e.end)}" aria-label="종료"><input class="rt" type="text" value="${esc(e.title)}" maxlength="60" aria-label="제목"></div>`).join('');
+  $('#nlTaskHead').hidden = !r.tasks.length;
+  $('#nlTaskHead').textContent = `과제 ${r.tasks.length}개 · 마감일 / 제목`;
+  $('#nlTasks').innerHTML = r.tasks.map(t => `<div class="rv task-rv"><input type="checkbox" checked aria-label="반영"><input class="rd" type="date" value="${esc(t.due)}" aria-label="마감일"><input class="rt" type="text" value="${esc(t.title)}" maxlength="60" aria-label="과제"></div>`).join('');
+  $('#nlReview').hidden = !(r.events.length || r.tasks.length);
+  const found = r.events.length + r.tasks.length;
+  nlStatus('', (found ? `일정 ${r.events.length}개, 과제 ${r.tasks.length}개로 나눴어요. 아래에서 확인하고 고칠 수 있어요.` : '아직 알아들은 일정이 없어요. 날짜·시간·제목을 함께 적어 주세요.')
+    + (guessed ? ` 날짜가 없는 ${guessed}개는 오늘로 넣었어요(노란 칸).` : '')
+    + (r.dropped ? ` ‘목표·달성’ 줄 ${r.dropped}개는 폐기했어요.` : ''));
+}
+$('#btnText').onclick = () => { show('#textOverlay'); nlRun(); setTimeout(() => $('#nlText').focus(), 250); };
+$('#nlText').addEventListener('input', () => { clearTimeout(nlT); nlT = setTimeout(nlRun, 250); });
+$('#nlText').addEventListener('keydown', e => { if(e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); $('#nlApply').click(); } });
+$('#nlEx').addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b) return;
+  const ta = $('#nlText');
+  ta.value = (ta.value.trim() ? ta.value.replace(/\s*$/, '\n') : '') + b.textContent;
+  nlRun(); ta.focus();
+});
+$('#nlReview').addEventListener('change', e => { if(e.target.type === 'checkbox') e.target.closest('.rv').classList.toggle('off', !e.target.checked); });
+$('#nlApply').onclick = () => {
+  const r = applyRows(document.querySelectorAll('#nlEvents .rv'), document.querySelectorAll('#nlTasks .rv'), 'text');
+  if(!r.ne && !r.nt){ toast(r.dup ? '이미 있는 일정이라 새로 넣을 게 없어요' : '반영할 항목이 없어요'); return; }
+  if(r.firstDay) view = new Date(r.firstDay.getFullYear(), r.firstDay.getMonth(), 1);
+  save(); render(); hide($('#textOverlay'));
+  $('#nlText').value = ''; nlRun();
+  toast(`일정 ${r.ne}개, 과제 ${r.nt}개를 반영했어요 ✓` + (r.dup ? ` (중복 ${r.dup}개 제외)` : '') + (r.drop ? ` (‘목표·달성’ ${r.drop}개 폐기)` : ''));
 };
 
 /* ---------- boot ---------- */
