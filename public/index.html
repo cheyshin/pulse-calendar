@@ -462,7 +462,7 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
     <button type="button" class="pb-more" id="pbMore" title="표로 확인하면서 넣기">검토</button>
     <button class="btn primary pb-go" type="submit">추가</button>
   </form>
-  <p class="pb-hint" id="pbHint">Enter 추가 · Shift+Enter 줄바꿈 · “12월 외 삭제”처럼 정리 명령도 돼요</p>
+  <p class="pb-hint" id="pbHint">Enter 추가 · Shift+Enter 줄바꿈 · “12월 토요일 6시 수영을 6시 30분부터로 바꿔줘”처럼 말로 수정도 돼요</p>
 
   <div class="layout">
     <div class="stage" id="stage">
@@ -2316,6 +2316,9 @@ const CMD_RX = /(?:(\d{4})\s*년\s*)?(\d{1,2})\s*월\s*(외|빼고|제외하고|
 function parseCleanup(text){
   const m = text.trim().match(CMD_RX);
   if(!m || text.trim().split('\n').length > 1) return null;
+  // "12월 토요일 수영 삭제"처럼 조건이 붙으면 달 전체 정리가 아니라 말로 수정(AI)으로 넘김
+  const rest = text.replace(/(?:\d{4}\s*년)|\d{1,2}\s*월|외|빼고|제외하고|제외|말고|이외|삭제|지워|지우기|정리|없애|일정|전부|모두|다|해\s*줘|줘|주세요|하기|기|[은는을를의도이가]|[\s.!~,]/g, '');
+  if(rest) return null;
   const mo = +m[2]; if(mo < 1 || mo > 12) return null;
   let y = m[1] ? +m[1] : today.getFullYear();
   if(!m[1] && mo - 1 < today.getMonth() - 6) y++;
@@ -2341,7 +2344,9 @@ function runCleanup(y, m, mode){
 }
 function undoCleanup(){
   if(!cleanupBackup) return;
-  S.events = cleanupBackup.events; S.memos = cleanupBackup.memos; cleanupBackup = null;
+  S.events = cleanupBackup.events; S.memos = cleanupBackup.memos;
+  if(cleanupBackup.overrides) S.overrides = cleanupBackup.overrides;
+  cleanupBackup = null;
   save(); render(); $('#clUndo').hidden = true; toast('삭제한 일정을 되돌렸어요');
 }
 function clRefresh(){
@@ -2356,6 +2361,67 @@ $('#clMode').addEventListener('change', clRefresh);
 $('#clRun').onclick = () => { const [y, mo] = $('#clMonth').value.split('-').map(Number); if(runCleanup(y, mo - 1, $('#clMode').value)) clRefresh(); };
 $('#clUndo').onclick = () => { undoCleanup(); clRefresh(); };
 
+/* ---------- 말로 수정하기: "12월 토요일 06시 수영을 모두 6시 30분부터로 바꿔줘" → AI가 고칠 일정을 골라 주면 확인 후 반영 ---------- */
+const EDIT_RX = /바꿔|바꾸|바꿀|변경|옮겨|옮기|미뤄|미루|당겨|늦춰|앞당|수정해|고쳐|부터로|삭제|지워|없애|으로\s*해\s*줘|로\s*해\s*줘/;
+const UNDO_RX = /^\s*(?:되돌려|되돌리기|되돌려\s*줘|취소해\s*줘|실행\s*취소)\s*$/;
+const isEditCmd = t => !t.includes('\n') && EDIT_RX.test(t) && !parseCleanup(t);
+const evDay = ev => { const s = parseLocal(ev.start); return `${s.getMonth()+1}/${s.getDate()}(${DOW[s.getDay()]})`; };
+const evTime = ev => ev.allDay ? '종일' : `${fmtTime(parseLocal(ev.start))}–${fmtTime(parseLocal(ev.end))}`;
+function changeData(c){
+  const d = parseLocal(c.date);
+  if(!c.start) return {title:c.title, allDay:true, start:keyOf(d), end:keyOf(addDays(d, 1))};
+  const [sh, sm] = c.start.split(':').map(Number), [eh, em] = (c.end || c.start).split(':').map(Number);
+  const st = new Date(d.getFullYear(), d.getMonth(), d.getDate(), sh, sm);
+  let et = new Date(d.getFullYear(), d.getMonth(), d.getDate(), eh, em);
+  if(et <= st) et = c.end ? addDays(et, 1) : new Date(+st + 36e5);
+  return {title:c.title, allDay:false, start:isoLocal(st), end:isoLocal(et)};
+}
+let editBusy = false;
+async function runEditCommand(txt){
+  if(editBusy) return false;
+  if(session.guest || !session.id){ toast('말로 수정하기는 로그인하면 쓸 수 있어요'); return false; }
+  if(!session.photo){ toast('AI 키가 서버에 설정되어 있어야 말로 수정할 수 있어요'); return false; }
+  const lo = addDays(today, -62), hi = addDays(today, 200);
+  const evs = S.events.filter(ev => { const d = parseLocal(ev.start); return d >= lo && d <= hi; })
+    .sort((a, b) => a.start.localeCompare(b.start)).slice(0, 800)
+    .map(ev => { const s = parseLocal(ev.start); return {id:ev.id, title:ev.title, date:keyOf(s), start: ev.allDay ? '' : fmtTime(s), end: ev.allDay ? '' : fmtTime(parseLocal(ev.end))}; });
+  const hint = $('#pbHint'), go = $('#promptBar .pb-go');
+  editBusy = true; go.disabled = true; hint.className = 'pb-hint'; hint.textContent = '✏️ AI가 고칠 일정을 찾고 있어요…';
+  let r;
+  try{ r = await api('/edit', {method:'POST', body: JSON.stringify({command: txt, events: evs})}); }
+  catch(e){ toast(e.message); return false; }
+  finally{ editBusy = false; go.disabled = false; pbPreview(); }
+  const byId = new Map(S.events.map(ev => [ev.id, ev]));
+  const ch = (r.changes || []).filter(c => c.action === 'add' || byId.has(c.id));
+  if(!ch.length){ toast(r.summary || '바꿀 일정을 찾지 못했어요'); return false; }
+  const lines = ch.map(c => {
+    if(c.action === 'delete'){ const ev = byId.get(c.id); return `🗑 ${evDay(ev)} ${evTime(ev)} ${ev.title}`; }
+    const nd = changeData(c), nv = {start:nd.start, end:nd.end, allDay:nd.allDay};
+    if(c.action === 'add') return `＋ ${evDay(nv)} ${evTime(nv)} ${nd.title}`;
+    const ev = byId.get(c.id), sameDay = keyOf(parseLocal(ev.start)) === keyOf(parseLocal(nd.start));
+    return `✏️ ${evDay(ev)} ${evTime(ev)} ${ev.title}  →  ${sameDay ? '' : evDay(nv) + ' '}${evTime(nv)}${nd.title !== ev.title ? ' ' + nd.title : ''}`;
+  });
+  const more = lines.length > 14 ? `\n… 외 ${lines.length - 14}개` : '';
+  if(!confirm(`${r.summary || '이렇게 바꿀게요'}\n\n${lines.slice(0, 14).join('\n')}${more}\n\n이대로 반영할까요? (반영 후 “되돌려”라고 입력하면 복구돼요)`)) return false;
+  cleanupBackup = {events: S.events.map(ev => Object.assign({}, ev)), memos: Object.assign({}, S.memos), overrides: JSON.parse(JSON.stringify(S.overrides || {}))};
+  let first = null;
+  for(const c of ch){
+    if(c.action === 'delete'){
+      const ev = byId.get(c.id); rememberOverride(ev, {deleted:true});
+      S.events = S.events.filter(x => x.id !== c.id); continue;
+    }
+    const data = changeData(c), d = parseLocal(data.start);
+    if(!first || d < first) first = d;
+    if(c.action === 'add') S.events.push(Object.assign({id:uid(), src:'manual'}, data));
+    else { const ev = byId.get(c.id); Object.assign(ev, data); rememberOverride(ev, data); }
+  }
+  if(first) view = new Date(first.getFullYear(), first.getMonth(), 1);
+  save(); render();
+  $('#clUndo').hidden = false;
+  toast(`일정 ${ch.length}개를 바꿨어요 ✓ (“되돌려”로 복구)`);
+  return true;
+}
+
 const pbText = $('#pbText'), pbHintDefault = $('#pbHint').innerHTML;
 if(matchMedia('(max-width:720px)').matches) pbText.placeholder = '예) 내일 저녁 7시 필테';
 const pbFmt = e => { const d = parseLocal(e.date); return `${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]}) ${e.start ? e.start + ' ' : ''}${e.title}`; };
@@ -2363,6 +2429,8 @@ function pbPreview(){
   pbText.style.height = 'auto'; pbText.style.height = Math.min(pbText.scrollHeight, 180) + 'px';
   const txt = pbText.value, hint = $('#pbHint');
   if(!txt.trim()){ hint.innerHTML = pbHintDefault; hint.className = 'pb-hint'; return; }
+  if(UNDO_RX.test(txt)){ hint.className = 'pb-hint'; hint.textContent = cleanupBackup ? '↩︎ 방금 바꾼 것을 되돌려요 — Enter' : '되돌릴 변경이 없어요'; return; }
+  if(isEditCmd(txt)){ hint.className = 'pb-hint'; hint.textContent = '✏️ 말로 수정 — Enter를 누르면 AI가 고칠 일정을 찾아서 반영 전에 보여 줘요'; return; }
   const c = parseCleanup(txt);
   if(c){
     const n = cleanupTargets(c.y, c.m, c.mode).length;
@@ -2382,6 +2450,8 @@ pbText.addEventListener('keydown', e => { if(e.key === 'Enter' && !e.shiftKey &&
 $('#promptBar').onsubmit = e => {
   e.preventDefault();
   const txt = pbText.value; if(!txt.trim()) return;
+  if(UNDO_RX.test(txt)){ if(cleanupBackup){ undoCleanup(); pbText.value = ''; pbPreview(); } else toast('되돌릴 변경이 없어요'); return; }
+  if(isEditCmd(txt)){ runEditCommand(txt.trim()).then(ok => { if(ok){ pbText.value = ''; pbPreview(); } }); return; }
   const c = parseCleanup(txt);
   if(c){ if(runCleanup(c.y, c.m, c.mode)){ pbText.value = ''; pbPreview(); } return; }
   const r = NLP.parse(txt, today);

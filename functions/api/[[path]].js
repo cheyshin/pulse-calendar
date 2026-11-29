@@ -8,6 +8,7 @@
  *  GET  /api/data                           -> {state}
  *  PUT  /api/data     {state}               -> {ok, updated}
  *  POST /api/extract  {images:[{media_type,data}], month:"YYYY-MM"} -> {events, tasks, dropped, notes}
+ *  POST /api/edit     {command, events:[{id,title,date,start,end}]} -> {changes, summary}
  *
  * Every data route is scoped to the user resolved from the bearer token, so one
  * account can never read or write another account's calendar.
@@ -18,6 +19,8 @@ const enc = new TextEncoder();
 const PBKDF2_ITER = 100000;
 const SESSION_DAYS = 30;
 const DAILY_PHOTO_LIMIT = 20;
+const DAILY_EDIT_LIMIT = 60;
+const MAX_EDIT_EVENTS = 800;
 const MAX_STATE_BYTES = 2_000_000;
 const MAX_PHOTO_BYTES = 15_000_000;
 const ID_RX = /^[a-z0-9_]{3,20}$/;
@@ -198,6 +201,104 @@ async function extractFromPhotos(env, body) {
   return { events, tasks, dropped, notes: clean(out.notes, 300) };
 }
 
+/* ---------------- natural-language edit (Claude) ---------------- */
+
+const EDIT_SCHEMA = {
+  type: "object",
+  properties: {
+    changes: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          action: { type: "string", enum: ["update", "delete", "add"] },
+          id: { type: "string" },
+          date: { type: "string" },
+          start: { type: "string" },
+          end: { type: "string" },
+          title: { type: "string" },
+        },
+        required: ["action", "id", "date", "start", "end", "title"],
+        additionalProperties: false,
+      },
+    },
+    summary: { type: "string" },
+  },
+  required: ["changes", "summary"],
+  additionalProperties: false,
+};
+
+const editPrompt = (today, command, lines) => `한국 사용자의 캘린더 일정 목록과, 사용자가 말로 한 수정 요청이 있어요. 요청대로 바꿀 일정을 골라 changes로 돌려주세요.
+
+오늘은 ${today}(한국 시간)예요. 연도가 없으면 오늘과 가장 가까운 앞으로의 날짜로 보세요.
+
+일정 목록 (한 줄에 하나: id | 날짜(요일) | 시작–끝 | 제목, 종일 일정은 시간이 "종일"):
+${lines}
+
+수정 요청: """${command}"""
+
+규칙:
+- action "update": 목록에 있는 일정의 id를 그대로 쓰고, date(YYYY-MM-DD)·start·end(24시간제 HH:MM)·title에 바뀐 뒤의 최종 값을 모두 채우세요. 바뀌지 않는 값도 원래 값을 그대로 적어요. 종일 일정은 start·end를 빈 문자열로 둬요.
+- 시작 시간만 바꾸라고 하면 일정 길이는 그대로 두고 끝 시간도 같이 옮기세요. 끝 시간을 따로 말하면 그 시간을 쓰세요.
+- action "delete": 지울 일정의 id만 쓰고 나머지는 빈 문자열.
+- action "add": 새 일정이면 id는 빈 문자열, date·start·end·title을 채우세요.
+- 조건(월·요일·시간·제목 비슷한 말, 예: "수영", "필테"=필라테스)에 맞는 일정은 빠짐없이 모두 고르고, 맞지 않는 일정은 절대 넣지 마세요.
+- 고칠 일정을 찾지 못했거나 요청이 일정 수정이 아니면 changes를 빈 배열로 두고, 이유를 summary에 적어요.
+- summary는 무엇을 바꿨는지 한국어 한 문장으로 짧게 (예: "12월 토요일 06:00 수영 5개를 06:30 시작으로 옮겼어요").`;
+
+async function editByCommand(env, body) {
+  const command = String(body?.command ?? "").trim().slice(0, 500);
+  if (!command) throw new HttpError(400, "어떻게 바꿀지 적어 주세요.");
+  const list = (Array.isArray(body?.events) ? body.events : []).slice(0, MAX_EDIT_EVENTS);
+  const DOW = ["일", "월", "화", "수", "목", "금", "토"];
+  const ids = new Set();
+  const lines = [];
+  for (const e of list) {
+    const id = String(e?.id ?? "").slice(0, 40), date = String(e?.date ?? "");
+    if (!id || !DATE_RX.test(date)) continue;
+    ids.add(id);
+    const st = TIME_RX.test(e.start) ? e.start : "", en = TIME_RX.test(e.end) ? e.end : "";
+    const dow = DOW[new Date(date + "T00:00:00Z").getUTCDay()];
+    const title = String(e.title ?? "").replace(/[\r\n|]/g, " ").slice(0, 60);
+    lines.push(`${id} | ${date}(${dow}) | ${st ? `${st}–${en || st}` : "종일"} | ${title}`);
+  }
+  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
+  let response;
+  try {
+    response = await client.beta.messages.create({
+      model: "claude-opus-5-5",
+      max_tokens: 16000,
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+      output_config: { effort: "low", format: { type: "json_schema", schema: EDIT_SCHEMA } },
+      messages: [{ role: "user", content: editPrompt(kstToday(), command, lines.join("\n") || "(일정 없음)") }],
+    });
+  } catch (e) {
+    if (e instanceof Anthropic.RateLimitError) throw new HttpError(429, "AI가 지금 바빠요. 잠시 뒤에 다시 시도해 주세요.");
+    if (e instanceof Anthropic.AuthenticationError) throw new HttpError(503, "서버에 설정된 AI 키가 올바르지 않아요.");
+    if (e instanceof Anthropic.APIConnectionError) throw new HttpError(502, "AI 서버에 연결하지 못했어요.");
+    if (e instanceof Anthropic.APIError) throw new HttpError(502, "AI가 요청을 처리하지 못했어요.");
+    throw e;
+  }
+  if (response.stop_reason === "refusal") throw new HttpError(422, "이 요청은 처리할 수 없어요.");
+  if (response.stop_reason === "max_tokens") throw new HttpError(422, "바꿀 일정이 너무 많아요. 나눠서 요청해 주세요.");
+  const text = response.content.filter((b) => b.type === "text").map((b) => b.text).join("");
+  let out;
+  try { out = JSON.parse(text); } catch { throw new HttpError(502, "AI 응답을 읽지 못했어요. 다시 시도해 주세요."); }
+
+  const clean = (v, n) => String(v ?? "").trim().slice(0, n);
+  const changes = [];
+  for (const c of out.changes || []) {
+    const action = c.action, id = clean(c.id, 40), title = clean(c.title, 60), date = clean(c.date, 10);
+    const start = TIME_RX.test(c.start) ? c.start : "", end = TIME_RX.test(c.end) ? c.end : "";
+    if (action === "delete") { if (ids.has(id)) changes.push({ action, id }); continue; }
+    if (!DATE_RX.test(date) || !title) continue;
+    if (action === "update" && ids.has(id)) changes.push({ action, id, date, start, end: start ? end : "", title });
+    else if (action === "add" && !DROP_RX.test(title)) changes.push({ action, id: "", date, start, end: start ? end : "", title });
+  }
+  return { changes, summary: clean(out.summary, 300) };
+}
+
 /* ---------------- router ---------------- */
 
 export async function onRequest({ request, env, params }) {
@@ -286,6 +387,19 @@ export async function onRequest({ request, env, params }) {
         "INSERT INTO photo_quota (user_id, day, n) VALUES (?, ?, 1) ON CONFLICT(user_id, day) DO UPDATE SET n = n + 1"
       ).bind(user, day).run();
       return json(await extractFromPhotos(env, body));
+    }
+
+    if (method === "POST" && path === "/edit") {
+      const user = await requireUser();
+      if (!env.ANTHROPIC_API_KEY) throw new HttpError(503, "AI 키가 아직 서버에 설정되지 않았어요.");
+      const day = "edit:" + kstToday();                              // 사진 인식과 따로 하루 횟수를 셈
+      const q = await db.prepare("SELECT n FROM photo_quota WHERE user_id = ? AND day = ?").bind(user, day).first();
+      if (q && q.n >= DAILY_EDIT_LIMIT) throw new HttpError(429, `말로 수정하기는 하루 ${DAILY_EDIT_LIMIT}번까지 할 수 있어요.`);
+      const body = await readJson(request, 400_000);
+      await db.prepare(
+        "INSERT INTO photo_quota (user_id, day, n) VALUES (?, ?, 1) ON CONFLICT(user_id, day) DO UPDATE SET n = n + 1"
+      ).bind(user, day).run();
+      return json(await editByCommand(env, body));
     }
 
     return json({ error: "없는 주소예요." }, 404);
