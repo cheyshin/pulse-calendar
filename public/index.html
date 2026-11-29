@@ -569,7 +569,7 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
             <input type="time" id="tpEnd" step="600" aria-label="종료 시간" required>
           </div>
           <input type="text" id="tpTitle" maxlength="60" placeholder="이 시간에 할 일 (예: 휴식, 양재 약속)" aria-label="일정 이름" required>
-          <div class="tp-q"><button type="button" data-q="휴식" class="rest">휴식</button><button type="button" data-q="독서">독서</button><button type="button" data-q="AI 코딩">AI 코딩</button><button type="button" data-q="일본어 공부">일본어</button><button type="button" data-q="영어 공부">영어</button></div>
+          <div class="tp-q"><button type="button" data-q="휴식" class="rest">휴식</button><button type="button" data-q="독서">독서</button><button type="button" data-q="AI 작업">AI 작업</button><button type="button" data-q="일본어 공부">일본어</button><button type="button" data-q="영어 공부">영어</button></div>
           <div class="tp-act"><button type="button" class="btn" id="tpCancel">취소</button><button type="submit" class="btn primary">추가</button></div>
         </form>
       </div>
@@ -819,7 +819,7 @@ const CAT = {
 /* 휴식: 개인 시간으로 계산(바쁨에 안 들어가고 빈 시간에 포함), 이동·준비 시간 없음 */
 function isRest(t){ return /휴식|쉬기|쉬는\s*시간|낮잠|휴게|멍\s*때리기|힐링|(?<![A-Za-z])(?:rest|break|nap)(?![A-Za-z])/i.test(t); }
 const SUBJ = [
-  {k:'read', name:'독서', c:'#34d399'}, {k:'ai', name:'AI 코딩', c:'#38bdf8'},
+  {k:'read', name:'독서', c:'#34d399'}, {k:'ai', name:'AI 작업', c:'#38bdf8'},
   {k:'jp', name:'일본어', c:'#f472b6'}, {k:'en', name:'영어', c:'#a3e635'}
 ];
 const RX_EX = /운동|헬스|피티|필테|밷민|배드|크핏|클밍|\bPT\b|수영|요가|필라테스|러닝|조깅|달리기|마라톤|등산|축구|농구|야구|테니스|배드민턴|탁구|클라이밍|볼링|골프|자전거|크로스핏|스트레칭|gym|workout|swim|run|yoga/i;
@@ -827,7 +827,7 @@ const RX_ST = /스터디|공부\s*모임|독서\s*모임|북클럽|세미나|강
 const RX_MEET = /모임|스터디|동아리|약속|회식|파티|만남|미팅|북클럽|meetup/i;
 const categorize = t => isRest(t) ? 'rest' : RX_EX.test(t) ? 'exercise' : RX_ST.test(t) ? 'study' : 'event';
 /* ---------- '모임' 판별: 운동이 아니면서 사람 이름 · 지역 · 학교 · 만남 관련 말이 있으면 모임 ---------- */
-const RX_SOCIAL = /모임|스터디|동아리|약속|회식|파티|만남|미팅|북클럽|meetup|생일|생파|번개|뒤풀이|송년회|신년회|동창|동기|동문|데이트|결혼식|돌잔치|집들이|브런치|커피|카페|맛집|술자리|한잔|밥약|(?<![가-힣])밥(?![가-힣])|(?<![가-힣])(?:점심|저녁)(?![가-힣])/i;
+const RX_SOCIAL = /모임|스터디|동아리|약속|회식|파티|만남|미팅|북클럽|meetup|밋업|해커톤|생일|생파|번개|뒤풀이|송년회|신년회|동창|동기|동문|데이트|결혼식|돌잔치|집들이|브런치|커피|카페|맛집|술자리|한잔|밥약|(?<![가-힣])밥(?![가-힣])|(?<![가-힣])(?:점심|저녁)(?![가-힣])/i;
 const REGIONS = '강남|송파|서초|강동|강서|마포|용산|종로|성동|광진|동대문|성북|강북|도봉|노원|은평|서대문|양천|구로|금천|영등포|동작|관악|중랑|홍대|신촌|이태원|성수|건대|잠실|판교|분당|일산|수원|인천|부산|대전|대구|광주|제주|여의도|압구정|청담|신사|합정|연남|망원|을지로|명동|광화문|종각|혜화|대학로|왕십리|사당|신림|선릉|역삼|삼성동|교대|용인|하남|위례|문정|가락|천호|목동|상암|노량진|이촌|한남|성남|고양|안양|부천|김포|광명|서울|경기|가로수길|익선동|서촌|북촌|연희|이대|안국|코엑스'
   + '|양재|도곡|대치|개포|수서|일원|논현|신논현|학동|방배|반포|서래마을|고속터미널|고터|내방|이수|상도|흑석|봉천|낙성대|서울대입구|신대방|보라매|대방|당산|문래|신도림|대림|가산|구디|독산|오목교|발산|마곡|화곡|등촌|염창|가양|증산|수색|디엠씨|불광|연신내|녹번|홍제|독립문|충정로|시청|서울역|남영|숙대|삼각지|효창|공덕|애오개|아현|신수|상수|광흥창|서강|동교|성산|월드컵경기장|신당|약수|옥수|응봉|뚝섬|서울숲|자양|강변|광나루|아차산|군자|중곡|면목|상봉|망우|태릉|공릉|하계|상계|창동|쌍문|미아|길음|성신여대|돈암|안암|회기|청량리|제기동|신설동|답십리|장한평|둔촌|고덕|명일|암사|강일|미사리|하남미사|올림픽공원|방이|오금|개롱|거여|마천|석촌|송리단길|잠실새내|신천|종합운동장|봉은사|선정릉|언주|잠원|한티|매봉|세곡|복정|장지|모란|야탑|서현|미금|죽전|광교|동탄|평택|안산|시흥|의정부|남양주|파주|운정|송도|청라|부평|과천|의왕|군포|산본|평촌|범계|인덕원|춘천|강릉|속초|천안|세종|청주|전주|여수|경주|포항|울산|창원|김해';
 /* 랜드마크·장소형 단어 (뒤에 아무 말이 붙어도 장소로 봄) */
@@ -857,9 +857,15 @@ function hasSchool(t){
   const m = t.match(RX_SCHOOL);
   return !!(m && !NOT_SCHOOL.test(m[0]));
 }
+/* 혼자 하는 일: 'AI 작업'처럼 작업·혼자·집에서 같은 말이 있거나 장소가 '집'이면 모임이 아님
+   (단, 모임·스터디·밋업 같은 말이 함께 있으면 모임). 대소문자 구분 없음 */
+const RX_SOLO = /작업|혼코|혼자|집코딩|집에서|재택|(?<![A-Za-z])(?:solo|wfh)(?![A-Za-z])/i;
+const RX_MEET_STRONG = /모임|스터디|밋업|meetup|미팅|meeting|해커톤|hackathon|세미나|약속|만남/i;
+const isHomePlace = p => /^(?:우리\s*)?집$|^자택$|^home$/i.test(String(p).trim());
 const isMeet = (t, place = '') => {
   const c = categorize(t);
   if(c === 'exercise' || c === 'rest') return false;
+  if(!RX_MEET_STRONG.test(t) && (RX_SOLO.test(t) || isHomePlace(place))) return false;
   if(String(place).trim()) return true;                 // 장소(위치)가 적혀 있으면 약속
   const s = `${t} ${place}`;
   return RX_SOCIAL.test(s) || hasPerson(t) || hasRegion(s) || hasSchool(s);
@@ -870,6 +876,7 @@ const RX_AI_MEET = /(?<![A-Za-z])AI(?![A-Za-z])|에이아이|인공지능/i;
    - 배드민턴: 앞뒤 이동 20분 + 출발 전 준비 1시간 (새벽 = 07시 전에 시작하면 준비 없음)
    - 모임(운동이 아니면서 사람 이름·지역·학교·만남 관련 말이 있는 일정): 앞뒤 이동 30분 + 출발 전 준비 1시간
    - AI 모임: 앞뒤 이동 1시간 + 출발 전 준비 1시간
+   - AI 작업(집에서 혼자): 이동·준비 없음
    - 일본어: 앞뒤 이동 30분 + 준비 1시간 (같은 날 2번이면 먼저 하는 일정에만 준비)
    - 강남·송파 (제목이나 장소에 있으면): 이동을 앞뒤 30분으로 (준비 시간은 활동 규칙 그대로) */
 const BUFFER = {
