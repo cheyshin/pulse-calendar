@@ -253,18 +253,26 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:none;border-ra
 .rec-box b{color:#fff}
 .rec-box .rb-title{font-size:11.5px;letter-spacing:.08em;color:var(--muted);margin-bottom:4px}
 #dayModal .rec-box{margin-top:12px}
-/* 평일 하루 평균 시간 쓰임: 한 가지 색 막대 + 이름·값 직접 표시, 개인 시간만 강조 */
-.use-row{position:relative;display:grid;grid-template-columns:64px 1fr 52px;align-items:center;gap:10px;margin:8px 0;font-size:12.5px;border-radius:8px;outline:none}
-.use-row .lbl{color:#d4d4d8;font-weight:600}
-.use-row .track{height:8px;border-radius:4px;background:rgba(255,255,255,.06);overflow:hidden}
-.use-row .track i{display:block;height:100%;border-radius:4px;background:#8ab4ff;transition:width 1s var(--ease)}
-.use-row.key .lbl{color:#fff}
-.use-row.key .track i{background:#34d399}
-.use-row .val{text-align:right;color:#e4e4e7;font-variant-numeric:tabular-nums}
-.use-tip{display:none;position:absolute;z-index:5;left:64px;bottom:calc(100% + 4px);gap:8px;padding:6px 10px;border-radius:10px;background:#1c1c20;border:1px solid var(--line-2,rgba(255,255,255,.16));font-size:11px;color:var(--muted);white-space:nowrap;box-shadow:0 10px 30px -10px #000}
-.use-tip b{color:#fff;font-weight:600}
-.use-row:hover .use-tip,.use-row:focus-visible .use-tip{display:flex}
-.use-row:hover .track,.use-row:focus-visible .track{background:rgba(255,255,255,.12)}
+/* 평일 하루 평균 시간 쓰임: 도넛(하루 평균 비율) + 범례 + 요일별 100% 막대, 색은 시간 계획(CAT)과 같음 */
+.use-top{display:grid;grid-template-columns:108px 1fr;gap:12px;align-items:center}
+.use-ring{position:relative;width:108px;height:108px}
+.use-donut{width:100%;height:100%;display:block}
+.use-mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+.use-mid b{font-family:"Space Grotesk",sans-serif;font-size:17px;color:#fff;font-variant-numeric:tabular-nums}
+.use-mid small{font-size:10.5px;color:var(--muted)}
+.use-legend{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px;font-size:12px}
+.use-legend li{display:grid;grid-template-columns:9px 1fr auto 28px;gap:6px;align-items:center}
+.use-legend i{width:9px;height:9px;border-radius:3px}
+.use-legend .nm{color:#d4d4d8;font-weight:600;white-space:nowrap}
+.use-legend .nm small{display:block;font-size:9.5px;font-weight:400;color:var(--dim)}
+.use-legend b{color:#fff;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.use-legend em{font-style:normal;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums;font-size:11px}
+.use-days{margin-top:14px;display:flex;flex-direction:column;gap:6px}
+.use-day,.use-axis{display:grid;grid-template-columns:18px 1fr;gap:8px;align-items:center;font-size:11px;color:var(--muted)}
+.use-stack{display:flex;gap:1.5px;height:12px;border-radius:4px;overflow:hidden;background:rgba(255,255,255,.06)}
+.use-stack i{display:block;height:100%;min-width:2px}
+.use-stack i:hover{filter:brightness(1.3)}
+.use-axis div{display:flex;justify-content:space-between;font-size:9.5px;color:var(--dim)}
 .rec-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .rec-chips span{font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;border:1px solid currentColor}
 @media (max-width:820px){.m-cols{grid-template-columns:1fr;gap:10px}}
@@ -624,18 +632,12 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
         <div id="guard"></div>
       </div>
       <div class="panel">
-        <h3>이번 주 공부 밸런스</h3>
+        <div class="t-head">
+          <h3>이번 주 공부 밸런스</h3>
+          <span class="dl-wk" id="balWeek"></span>
+        </div>
         <div id="balBars"></div>
         <p class="wk-note" id="balNote"></p>
-      </div>
-      <div class="panel">
-        <h3>일정 정리</h3>
-        <div class="cl-row">
-          <input type="month" id="clMonth" aria-label="기준 달">
-          <select id="clMode" aria-label="정리 방법"><option value="keep">이 달만 남기기</option><option value="drop">이 달 일정 삭제</option></select>
-        </div>
-        <div class="row-btns" style="margin-top:12px"><button class="btn danger" id="clRun">삭제하기</button><button class="btn" id="clUndo" hidden>되돌리기</button></div>
-        <p class="src-note" id="clNote"></p>
       </div>
     </aside>
   </div>
@@ -1429,7 +1431,6 @@ function render(dir = 0){
   renderTasks();
   renderDaily();
   renderExercise();
-  clRefresh();
   if(dir && !reduced){
     const cal = S.settings.showEx ? $('#exCal') : $('#cal');
     cal.animate([{transform:`rotateY(${dir*-14}deg) translateX(${dir*40}px)`,opacity:.4},{transform:'none',opacity:1}],{duration:650,easing:'cubic-bezier(.2,.8,.2,1)'});
@@ -1452,27 +1453,85 @@ function renderSide(){
       : `평일 운동이 <b>${fmtH(g.exH)}</b>로 많아 개인 시간이 평균 <b>${fmtH(PERSONAL_MIN-g.avg)}</b> 부족해요. ${g.sug.length ? '아래 운동을 줄이거나 주말로 옮기면 목표를 지킬 수 있어요.' : '운동 외 일정을 조정해 보세요.'}`}</p>
     ${!ok && g.sug.length ? `<div class="g-sug">${g.sug.map(s=>`<div data-k="${s.k}"><span>${s.d.getMonth()+1}/${s.d.getDate()}(${DOW[s.d.getDay()]}) ${esc(s.title)}</span><span>−${fmtH(s.h)} 확보</span></div>`).join('')}</div>` : ''}`;
 
-  const wk = recWeek(monday(today)), mx = Math.max(1, ...Object.values(wk.tot));
-  $('#balBars').innerHTML = SUBJ.map(s=>`<div class="wk-row" style="grid-template-columns:56px 1fr 46px"><span class="lbl" style="color:${s.c}">${s.name}</span><div class="track"><i style="width:${(wk.tot[s.k]/mx*100).toFixed(1)}%;background:${s.c};box-shadow:0 0 12px ${s.c}80"></i></div><span class="val">${wk.tot[s.k].toFixed(1)}h</span></div>`).join('');
-  const total = Object.values(wk.tot).reduce((a,b)=>a+b,0);
-  $('#balNote').innerHTML = `이번 주(월–일) 빈 시간에 하루 최대 <b>${S.settings.goal}시간</b>씩, 덜 한 과목부터 채워 총 <b>${fmtH(total)}</b>을 추천했어요.`;
+  renderBalance();
 }
-/* ---------- 평일 하루 평균 시간 쓰임 (05–21시, 월–금): 이동 · 준비 · 배드민턴 · 수영 … 개인 시간 ---------- */
+/* ---------- 이번 주 공부 밸런스: 실제로 한 공부만 (추천으로 채운 시간은 안 셈) ----------
+   ① 체크한 데일리(듀오링고 30분 → 일본어, 영어단어 40분 → 영어, 독서 30분 → 독서)
+   ② 지금까지 지나간 공부 일정(제목으로 과목 판별, 운동·휴식 제외)  ③ 이번 주에 끝낸 과제(예상 소요시간) */
+const SUBJ_RX = {
+  read:/독서|책|북클럽|reading|book/i,
+  ai:/(?<![A-Za-z])AI(?![A-Za-z])|에이아이|인공지능|코딩|개발|프로그래밍|claude|gpt|cursor/i,
+  jp:/일본어|일어|日本語|japanese|jlpt|듀오링고|duolingo/i,
+  en:/영어|영단어|english|토익|toeic|토플|toefl|쉐도잉|shadowing/i
+};
+const subjOf = t => SUBJ.find(s => SUBJ_RX[s.k].test(t));
+function studyWeek(mon){
+  const tot = {read:0, ai:0, jp:0, en:0}, src = {daily:0, ev:0, task:0}, now = new Date();
+  for(let i = 0; i < 7; i++){
+    const k = keyOf(addDays(mon, i));
+    for(const r of ROUTINES) if(dailyDone(r.k, k)){ tot[r.subj] += r.min/60; src.daily += r.min/60; }
+    const b = index.get(k); if(!b) continue;
+    for(const it of b.items){
+      if(it.allDay || it.s >= now) continue;
+      const c = categorize(it.ev.title), s = subjOf(it.ev.title);
+      if(c === 'exercise' || c === 'rest' || !s) continue;
+      const h = (Math.min(+it.e, +now) - it.s) / 36e5;
+      if(h > 0){ tot[s.k] += h; src.ev += h; }
+    }
+  }
+  const end = +addDays(mon, 7);
+  for(const t of S.doneTasks || []){
+    const s = subjOf(t.title);
+    if(!s || !(t.hours > 0) || !(t.doneAt >= +mon && t.doneAt < end)) continue;
+    tot[s.k] += t.hours; src.task += t.hours;
+  }
+  return {tot, src};
+}
+function renderBalance(){
+  const mon = monday(today), sun = addDays(mon, 6), {tot, src} = studyWeek(mon);
+  $('#balWeek').textContent = `${mon.getMonth()+1}/${mon.getDate()}–${sun.getMonth()+1}/${sun.getDate()}`;
+  const total = Object.values(tot).reduce((a, b) => a + b, 0), mx = Math.max(1, ...Object.values(tot));
+  $('#balBars').innerHTML = SUBJ.map(s => `<div class="wk-row" style="grid-template-columns:56px 1fr 46px"><span class="lbl" style="color:${s.c}">${s.name}</span><div class="track"><i style="width:${(tot[s.k]/mx*100).toFixed(1)}%;background:${s.c};box-shadow:0 0 12px ${s.c}80"></i></div><span class="val">${tot[s.k] ? fmtHC(tot[s.k]) : '–'}</span></div>`).join('');
+  const parts = [src.daily && `데일리 체크 ${fmtH(src.daily)}`, src.ev && `지난 공부 일정 ${fmtH(src.ev)}`, src.task && `끝낸 과제 ${fmtH(src.task)}`].filter(Boolean);
+  const low = total ? SUBJ.slice().sort((a, b) => tot[a.k] - tot[b.k])[0] : null;
+  $('#balNote').innerHTML = total
+    ? `이번 주 실제로 한 공부 <b>${fmtH(total)}</b> (${parts.join(' · ')}).${low ? ` 가장 덜 한 과목은 <b style="color:${low.c}">${low.name}</b>이에요.` : ''}`
+    : '아직 이번 주에 한 공부가 없어요. 데일리를 체크하거나 과제를 끝내면, 혹은 공부 일정이 지나가면 여기에 쌓여요.';
+}
+/* ---------- 평일 하루 평균 시간 쓰임 (05–21시, 월–금) ----------
+   6가지: 이동 · 준비 · 운동 · 모임 · 공부&독서 · 휴식. 색은 이 날 시간 계획(일정 달력)과 같은 CAT 색
+   - 모임 = isGathering으로 판별한 일정, 공부&독서 = 모임이 아닌 공부·작업 일정 + 과제·데일리 시간
+   - 휴식 = 빈 시간 + 휴식 일정 + 식사 */
 let useWeek = null;
 const USE_CATS = [
-  {k:'travel', name:'이동', always:true}, {k:'prep', name:'준비', always:true},
-  {k:'bad', name:'배드민턴'}, {k:'swim', name:'수영'}, {k:'pil', name:'필라테스'}, {k:'ex', name:'기타 운동'},
-  {k:'meal', name:'식사'}, {k:'event', name:'일정·모임'}, {k:'free', name:'개인 시간', always:true, key:true}
+  {k:'travel', name:'이동', c:CAT.travel.c}, {k:'prep', name:'준비', c:CAT.prep.c},
+  {k:'ex', name:'운동', c:CAT.exercise.c}, {k:'meet', name:'모임', c:CAT.event.c},
+  {k:'study', name:'공부&독서', c:CAT.study.c}, {k:'rest', name:'휴식', c:CAT.rest.c, note:'빈 시간·식사 포함'}
 ];
 function useOf(k){
-  const by = {};
-  for(const s of timeline(k).slots){
-    const c = !s || s.cat === 'rest' ? 'free'
-      : s.cat === 'exercise' ? (RX_BADMINTON.test(s.label) ? 'bad' : /필라테스|필테|pilates/i.test(s.label) ? 'pil' : /수영|swim/i.test(s.label) ? 'swim' : 'ex')
-      : s.cat === 'study' ? 'event' : s.cat;
+  const by = {}, b = index.get(k), gather = new Map(), tp = planDay(k) || [];
+  if(b) for(const it of b.items) gather.set(it.ev.id, isGathering(it.ev.title, it.ev.location || ''));
+  timeline(k).slots.forEach((s, j) => {
+    const c = !s ? (tp[j] ? 'study' : 'rest')
+      : s.cat === 'travel' || s.cat === 'prep' ? s.cat
+      : s.cat === 'exercise' || s.cat === 'swim' ? 'ex'
+      : s.cat === 'rest' || s.cat === 'meal' ? 'rest'
+      : gather.get(s.id) ? 'meet' : 'study';
     by[c] = (by[c] || 0) + 1/SPH;
-  }
+  });
   return by;
+}
+/* 도넛: 이 주 평일 하루 평균의 비율 · 아래 줄: 요일별 100% 막대 (같은 색 순서) */
+function donut(vals, total){
+  const R = 52, C = 2*Math.PI*R, gap = vals.filter(v => v.v > 0).length > 1 ? 2 : 0;
+  let off = 0;
+  return `<svg viewBox="0 0 132 132" class="use-donut" aria-hidden="true"><circle cx="66" cy="66" r="${R}" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="16"/>`
+    + vals.map(x => {
+      if(!(x.v > 0)) return '';
+      const len = x.v / total * C, seg = Math.max(0, len - gap);
+      const el = `<circle cx="66" cy="66" r="${R}" fill="none" stroke="${x.c}" stroke-width="16" stroke-dasharray="${seg.toFixed(2)} ${(C - seg).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 66 66)"><title>${x.name} ${fmtH(x.v)}</title></circle>`;
+      off += len; return el;
+    }).join('') + '</svg>';
 }
 function renderUse(){
   if(!useWeek) useWeek = monday(today);
@@ -1480,16 +1539,15 @@ function renderUse(){
   $('#uWeek').textContent = `${isThis ? '이번 주 · ' : ''}${useWeek.getMonth()+1}/${useWeek.getDate()}–${fri.getMonth()+1}/${fri.getDate()}`;
   const days = Array.from({length:5}, (_, i) => useOf(keyOf(addDays(useWeek, i))));
   const avg = c => days.reduce((a, d) => a + (d[c] || 0), 0) / 5;
-  const rows = USE_CATS.filter(c => c.always || avg(c.k) > 0);
-  const mx = Math.max(1, ...rows.map(c => avg(c.k)));
-  $('#useBars').innerHTML = rows.map(c => {
-    const v = avg(c.k), tip = days.map((d, i) => `<span>${DOW[i+1]} <b>${fmtHC(d[c.k] || 0)}</b></span>`).join('');
-    return `<div class="use-row${c.key ? ' key' : ''}" role="listitem" tabindex="0" aria-label="${c.name} 하루 평균 ${fmtH(v)}">
-      <span class="lbl">${c.name}</span><div class="track"><i style="width:${(v/mx*100).toFixed(1)}%"></i></div><span class="val">${fmtHC(v)}</span>
-      <div class="use-tip" aria-hidden="true">${tip}</div></div>`;
-  }).join('');
-  const ov = avg('travel') + avg('prep'), fr = avg('free');
-  $('#useNote').innerHTML = `05–21시(16시간) 기준 월–금 하루 평균이에요. 이동·준비 하루 <b>${fmtH(ov)}</b> · 개인 시간 하루 <b>${fmtH(fr)}</b>${fr <= PERSONAL_MIN ? ' (4시간 이하, 빠듯해요)' : ''}. 막대에 마우스를 올리면 요일별 시간이 나와요.`;
+  const vals = USE_CATS.map(c => ({...c, v: avg(c.k)})), total = T1 - T0;
+  const rest = avg('rest');
+  const legend = vals.map(x => `<li><i style="background:${x.c}"></i><span class="nm">${x.name}${x.note ? `<small>${x.note}</small>` : ''}</span><b>${x.v ? fmtHC(x.v) : '–'}</b><em>${Math.round(x.v/total*100)}%</em></li>`).join('');
+  const rows = days.map((d, i) => `<div class="use-day"><span>${DOW[i+1]}</span><div class="use-stack" role="img" aria-label="${DOW[i+1]}요일 ${USE_CATS.filter(c => d[c.k]).map(c => `${c.name} ${fmtH(d[c.k])}`).join(', ')}">`
+    + USE_CATS.map(c => d[c.k] ? `<i style="flex:${d[c.k].toFixed(3)};background:${c.c}" title="${DOW[i+1]} · ${c.name} ${fmtH(d[c.k])}"></i>` : '').join('') + '</div></div>').join('');
+  $('#useBars').innerHTML = `<div class="use-top"><div class="use-ring">${donut(vals, total)}<div class="use-mid"><b>${fmtHC(rest)}</b><small>휴식</small></div></div><ul class="use-legend">${legend}</ul></div>
+    <div class="use-days">${rows}<div class="use-axis"><span></span><div><span>05시</span><span>21시 · 16시간</span></div></div></div>`;
+  const ov = avg('travel') + avg('prep');
+  $('#useNote').innerHTML = `05–21시(16시간) 기준 월–금 하루 평균이에요. 이동·준비 하루 <b>${fmtH(ov)}</b> · 휴식 하루 <b>${fmtH(rest)}</b>. 아래 막대는 요일별 비율이고, 색 위에 마우스를 올리면 시간이 나와요.`;
 }
 $('#uPrev').onclick = () => { useWeek = addDays(useWeek, -7); renderUse(); };
 $('#uNext').onclick = () => { useWeek = addDays(useWeek, 7); renderUse(); };
@@ -2224,7 +2282,6 @@ function startApp(){
   $('#syncDot').hidden = session.guest;
   $('#btnPhoto').hidden = !session.photo;   // photo import only when the server has an AI key
   taskWeek = null;
-  if(!$("#clMonth").value) $("#clMonth").value = `${view.getFullYear()}-${pad(view.getMonth()+1)}`;
   render();
 }
 async function startSession(id, token){
@@ -2659,7 +2716,6 @@ function runCleanup(y, m, mode){
   for(const k of Object.keys(S.memos)){ const d = parseLocal(k); const inside = d.getFullYear() === y && d.getMonth() === m; if(mode === 'keep' ? !inside : inside) delete S.memos[k]; }
   if(mode === 'keep') view = new Date(y, m, 1);
   save(); render();
-  $('#clUndo').hidden = false;
   toast(`${label} ${del.length}개를 삭제했어요`);
   return true;
 }
@@ -2668,19 +2724,8 @@ function undoCleanup(){
   S.events = cleanupBackup.events; S.memos = cleanupBackup.memos;
   if(cleanupBackup.overrides) S.overrides = cleanupBackup.overrides;
   cleanupBackup = null;
-  save(); render(); $('#clUndo').hidden = true; toast('삭제한 일정을 되돌렸어요');
+  save(); render(); toast('삭제한 일정을 되돌렸어요');
 }
-function clRefresh(){
-  const v = $('#clMonth').value; if(!v){ $('#clNote').textContent = ''; return; }
-  const [y, mo] = v.split('-').map(Number), mode = $('#clMode').value;
-  const n = cleanupTargets(y, mo - 1, mode).length;
-  $('#clNote').textContent = n ? `삭제될 일정 ${n}개 · 과제 목록은 그대로 둬요` : '삭제할 일정이 없어요';
-  $('#clRun').disabled = !n;
-}
-$('#clMonth').addEventListener('input', clRefresh);
-$('#clMode').addEventListener('change', clRefresh);
-$('#clRun').onclick = () => { const [y, mo] = $('#clMonth').value.split('-').map(Number); if(runCleanup(y, mo - 1, $('#clMode').value)) clRefresh(); };
-$('#clUndo').onclick = () => { undoCleanup(); clRefresh(); };
 
 /* ---------- 말로 수정하기: "12월 토요일 06시 수영을 모두 6시 30분부터로 바꿔줘" → AI가 고칠 일정을 골라 주면 확인 후 반영 ---------- */
 const EDIT_RX = /바꿔|바꾸|바꿀|변경|옮겨|옮기|미뤄|미루|당겨|늦춰|앞당|수정해|고쳐|부터로|삭제|지워|없애|으로\s*해\s*줘|로\s*해\s*줘/;
@@ -2738,7 +2783,6 @@ async function runEditCommand(txt){
   }
   if(first) view = new Date(first.getFullYear(), first.getMonth(), 1);
   save(); render();
-  $('#clUndo').hidden = false;
   toast(`일정 ${ch.length}개를 바꿨어요 ✓ (“되돌려”로 복구)`);
   return true;
 }
@@ -2855,7 +2899,7 @@ $('#dayPb').onsubmit = e => {
     const del = new Set(t.list.map(ev => ev.id));
     t.list.forEach(ev => rememberOverride(ev, {deleted:true}));
     S.events = S.events.filter(ev => !del.has(ev.id));
-    save(); render(); openDay(openKey); $('#clUndo').hidden = false; done();
+    save(); render(); openDay(openKey); done();
     toast(`일정 ${t.list.length}개를 지웠어요 (“되돌려”로 복구)`);
     return;
   }
