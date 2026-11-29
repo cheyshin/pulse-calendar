@@ -792,9 +792,22 @@ const RX_EX = /운동|헬스|피티|필테|밷민|배드|크핏|클밍|\bPT\b|�
 const RX_ST = /스터디|공부\s*모임|독서\s*모임|북클럽|세미나|강의|수업|학원|과외|회화|레슨|특강|워크숍|study|class|lecture|seminar/i;
 const RX_MEET = /모임|스터디|동아리|약속|회식|파티|만남|미팅|북클럽|meetup/i;
 const categorize = t => RX_EX.test(t) ? 'exercise' : RX_ST.test(t) ? 'study' : 'event';
-/* 운동: 앞뒤 이동 20분 · 모임: 앞뒤 이동 30분 + 출발 전 준비 1시간 (minutes) */
-const BUFFER = {exercise:{pre:20, post:20, prep:0}, meet:{pre:30, post:30, prep:60}};
-const bufferOf = t => categorize(t) === 'exercise' ? BUFFER.exercise : RX_MEET.test(t) ? BUFFER.meet : null;
+/* 이동·준비 시간 (분)
+   - 운동·플룻: 앞뒤 이동 20분
+   - 배드민턴: 앞뒤 이동 20분 + 출발 전 준비 1시간 (새벽 = 07시 전에 시작하면 준비 없음)
+   - 모임: 앞뒤 이동 30분 + 출발 전 준비 1시간 */
+const BUFFER = {
+  exercise:{pre:20, post:20, prep:0},
+  badminton:{pre:20, post:20, prep:60},
+  meet:{pre:30, post:30, prep:60}
+};
+const RX_BADMINTON = /배드민턴|밷민|배드/;
+const RX_TRAVEL20 = /플룻|플루트|flute/i;
+const bufferOf = (t, startMin) => {
+  if(RX_BADMINTON.test(t)) return startMin < 7*60 ? BUFFER.exercise : BUFFER.badminton;
+  if(categorize(t) === 'exercise' || RX_TRAVEL20.test(t)) return BUFFER.exercise;
+  return RX_MEET.test(t) ? BUFFER.meet : null;
+};
 const slotTime = i => { const m = T0*60 + i*SLOT; return `${pad(Math.floor(m/60))}:${pad(m%60)}`; };
 const tlCache = new Map(), recCache = new Map();
 
@@ -813,7 +826,7 @@ function timeline(key){
   }
   // 이동·준비 시간 (일정이 우선, 빈 칸만 채움)
   for(const e of occ){
-    const r = bufferOf(e.title); if(!r) continue;
+    const r = bufferOf(e.title, T0*60 + e.a*SLOT); if(!r) continue;
     const pre = r.pre/SLOT, post = r.post/SLOT, prep = r.prep/SLOT;
     fillRange(e.a - pre, e.a, {cat:'travel', label:'이동', id:'travel'});
     fillRange(e.z, e.z + post, {cat:'travel', label:'이동', id:'travel'});
@@ -821,12 +834,16 @@ function timeline(key){
   }
   const idx = h => Math.round((h - T0) * SPH);
   const fillH = (h0, h1, o) => fillRange(idx(h0), idx(h1), o);
-  const place = (cands, mins, o) => {
+  const freeAt = (i, len) => { if(i < 0 || i + len > NS) return false; for(let j = i; j < i + len; j++) if(slots[j]) return false; return true; };
+  // 식사: 선호 시각 → 같은 시간대(lo~hi)의 아무 빈 곳 → 30분까지 줄여서라도 꼭 넣기
+  const place = (cands, mins, o, lo, hi) => {
     const len = mins / SLOT;
-    for(const c of cands){
-      const i = idx(c); let ok = i >= 0 && i + len <= NS;
-      for(let j = i; ok && j < i + len; j++) if(slots[j]) ok = false;
-      if(ok){ for(let j = i; j < i + len; j++) slots[j] = o; return; }
+    for(const c of cands){ const i = idx(c); if(freeAt(i, len)){ for(let j = i; j < i + len; j++) slots[j] = o; return; } }
+    const want = idx(cands[0]);
+    for(let l = len; l >= 3; l -= 1){
+      let best = -1;
+      for(let i = idx(lo); i + l <= idx(hi); i++) if(freeAt(i, l) && (best < 0 || Math.abs(i - want) < Math.abs(best - want))) best = i;
+      if(best >= 0){ for(let j = best; j < best + l; j++) slots[j] = o; return; }
     }
   };
   const wd = d.getDay() >= 1 && d.getDay() <= 5;
@@ -835,12 +852,12 @@ function timeline(key){
     fillH(9, 11, {cat:'swim', label:'수영', id:'swim'});
     fillH(8 + 40/60, 9, {cat:'travel', label:'이동', id:'travel'});
     fillH(11, 11 + 20/60, {cat:'travel', label:'이동', id:'travel'});
-    place([11 + 20/60, 11.5, 12, 12.5, 13], 40, {cat:'meal', label:'점심', id:'lunch'});
+    place([11 + 20/60, 11.5, 12, 12.5, 13], 40, {cat:'meal', label:'점심', id:'lunch'}, 11, 15);
   } else {
-    place([12, 12.5, 11.5, 13, 11, 13.5], 60, {cat:'meal', label:'점심', id:'lunch'});
+    place([12, 12.5, 11.5, 13, 11, 13.5], 60, {cat:'meal', label:'점심', id:'lunch'}, 10.5, 15);
   }
-  place([7, 7.5, 6.5, 8, 6, 8.5], 30, {cat:'meal', label:'아침', id:'breakfast'});
-  place([18, 18.5, 17.5, 19, 17, 19.5], 60, {cat:'meal', label:'저녁', id:'dinner'});
+  place([7, 7.5, 6.5, 8, 6, 8.5], 30, {cat:'meal', label:'아침', id:'breakfast'}, 5.5, 10);
+  place([18, 18.5, 17.5, 19, 17, 19.5], 60, {cat:'meal', label:'저녁', id:'dinner'}, 16, 21);
   const count = f => slots.filter(f).length / SPH;
   const r = {
     slots,
