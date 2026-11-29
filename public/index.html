@@ -454,7 +454,8 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
 .m-daily .m-sep{width:1px;align-self:stretch;background:var(--line);margin:0 4px}
 .dl-wk{font-size:12px;color:var(--muted)}
 /* 운동 달력 */
-.ex-cal{margin-top:20px;border-radius:30px}
+.ex-cal{border-radius:30px}
+.cal[hidden],.ex-cal[hidden],#btnCompact[hidden]{display:none}
 .ex-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:10px}
 .ex-head h3{margin:0}
 .ex-sum{display:flex;gap:14px;font-size:12.5px;color:var(--muted)}
@@ -626,13 +627,6 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
         </div>
         <div class="dl" id="readList"></div>
       </div>
-      <div class="panel">
-        <h3>이번 달 바쁨 지수</h3>
-        <div class="ring-wrap">
-          <div class="ring" id="ring"><span id="ringVal">0<small>%</small></span></div>
-          <p class="ring-text" id="ringText"></p>
-        </div>
-      </div>
       <div class="panel" id="usePanel">
         <div class="t-head">
           <h3>평일 하루 평균 시간 쓰임</h3>
@@ -649,10 +643,6 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
         <h3>이번 주 공부 밸런스</h3>
         <div id="balBars"></div>
         <p class="wk-note" id="balNote"></p>
-      </div>
-      <div class="panel">
-        <h3>다가오는 여유로운 날</h3>
-        <div id="freeList"></div>
       </div>
       <div class="panel">
         <h3>나의 기준</h3>
@@ -1457,13 +1447,15 @@ function render(dir = 0){
   $('#cal').classList.toggle('compact', !!S.settings.compact);
   $('#btnCompact').setAttribute('aria-pressed', String(!!S.settings.compact));
   $('#exCal').hidden = !S.settings.showEx;
+  $('#cal').hidden = !!S.settings.showEx;          // 운동 달력을 켜면 일정 달력 자리에 대신 보여줘요
+  $('#btnCompact').hidden = !!S.settings.showEx;   // 한눈에는 일정 달력 전용
   $('#btnEx').setAttribute('aria-pressed', String(!!S.settings.showEx));
   renderTasks();
   renderDaily();
   renderExercise();
   clRefresh();
   if(dir && !reduced){
-    const cal = $('#cal');
+    const cal = S.settings.showEx ? $('#exCal') : $('#cal');
     cal.animate([{transform:`rotateY(${dir*-14}deg) translateX(${dir*40}px)`,opacity:.4},{transform:'none',opacity:1}],{duration:650,easing:'cubic-bezier(.2,.8,.2,1)'});
   }
   renderSide();
@@ -1471,22 +1463,6 @@ function render(dir = 0){
 
 /* ---------- side panels ---------- */
 function renderSide(){
-  const y = view.getFullYear(), m = view.getMonth();
-  const days = new Date(y, m+1, 0).getDate();
-  const sum = Array(7).fill(0), cnt = Array(7).fill(0), blk = Array(7).fill(0);
-  let scoreSum = 0, busiest = null;
-  for(let d=1; d<=days; d++){
-    const dt = new Date(y,m,d), inf = info(keyOf(dt));
-    sum[dt.getDay()] += inf.busy; cnt[dt.getDay()]++; scoreSum += 1 - inf.free/(T1-T0); blk[dt.getDay()] += inf.free;
-    if(!busiest || inf.free < busiest.free) busiest = {d:dt, busy:inf.busy, free:inf.free};
-  }
-  const avg = Math.round(scoreSum/days*100);
-  const hue = Math.round(140*(1-avg/100));
-  const ring = $('#ring'); ring.style.setProperty('--h',hue);
-  animateNum(ring, avg);
-  const mood = avg < 25 ? '여유가 넘치는 달이에요.' : avg < 50 ? '적당히 바쁜 달이에요.' : avg < 70 ? '꽤 빡빡한 달이에요.' : '숨 가쁜 달이에요. 휴식을 먼저 예약하세요.';
-  $('#ringText').innerHTML = `${mood}<br>가장 여유 없는 날은 <b>${busiest.d.getMonth()+1}/${busiest.d.getDate()} (${DOW[busiest.d.getDay()]})</b>, 빈 시간 ${fmtH(busiest.free)}예요.`;
-
   renderUse();
 
   const g = guardWeek(monday(today)), ok = g.avg >= PERSONAL_MIN;
@@ -1504,14 +1480,6 @@ function renderSide(){
   $('#balBars').innerHTML = SUBJ.map(s=>`<div class="wk-row" style="grid-template-columns:56px 1fr 46px"><span class="lbl" style="color:${s.c}">${s.name}</span><div class="track"><i style="width:${(wk.tot[s.k]/mx*100).toFixed(1)}%;background:${s.c};box-shadow:0 0 12px ${s.c}80"></i></div><span class="val">${wk.tot[s.k].toFixed(1)}h</span></div>`).join('');
   const total = Object.values(wk.tot).reduce((a,b)=>a+b,0);
   $('#balNote').innerHTML = `이번 주(월–일) 빈 시간에 하루 최대 <b>${S.settings.goal}시간</b>씩, 덜 한 과목부터 채워 총 <b>${fmtH(total)}</b>을 추천했어요.`;
-
-  const list = [];
-  for(let i=0;i<14;i++){ const d = addDays(today,i); list.push({d, ...info(keyOf(d))}); }
-  list.sort((a,b)=> b.free-a.free || a.d-b.d);
-  $('#freeList').innerHTML = list.slice(0,4).map(x=>{
-    const act = x.free >= 10 ? '4과목 다 해도 여유' : x.free >= 7 ? '독서 · 공부하기 좋은 날' : x.free >= 4 ? '한두 과목 집중' : '휴식 우선';
-    return `<div class="free-item" data-k="${keyOf(x.d)}"><span class="dot" style="background:hsl(${x.hue},85%,55%);box-shadow:0 0 10px hsl(${x.hue},90%,55%)"></span><span class="d">${x.d.getMonth()+1}/${x.d.getDate()} (${DOW[x.d.getDay()]})</span><span class="t">여유 ${fmtH(x.free)} · ${act}</span></div>`;
-  }).join('');
 
   const nv = S.events.filter(e=>e.src==='naver').length, sp = S.events.filter(e=>e.src==='sample').length;
   $('#srcNote').textContent = `전체 ${S.events.length}개 일정` + (nv?` · 네이버 ${nv}개`:'') + (sp?` · 샘플 ${sp}개`:'');
@@ -1552,13 +1520,6 @@ function renderUse(){
 }
 $('#uPrev').onclick = () => { useWeek = addDays(useWeek, -7); renderUse(); };
 $('#uNext').onclick = () => { useWeek = addDays(useWeek, 7); renderUse(); };
-function animateNum(ring, target){
-  const span = $('#ringVal'); const from = +ring.dataset.v || 0; ring.dataset.v = target;
-  const t0 = performance.now(), dur = reduced ? 1 : 900;
-  const step = t => { const p = Math.min(1,(t-t0)/dur), e = 1-Math.pow(1-p,3), v = Math.round(from+(target-from)*e);
-    ring.style.setProperty('--p', v); span.innerHTML = `${v}<small>%</small>`; if(p<1) requestAnimationFrame(step); };
-  requestAnimationFrame(step);
-}
 
 /* ---------- day modal ---------- */
 let typer = null;
@@ -1996,10 +1957,9 @@ let tt; function toast(msg){ const t = $('#toast'); t.textContent = msg; t.class
 
 /* ---------- events ---------- */
 $('#grid').addEventListener('click', e=>{ const b = e.target.closest('.day'); if(b) openDay(b.dataset.k); });
-$('#freeList').addEventListener('click', e=>{ const b = e.target.closest('.free-item'); if(b) openDay(b.dataset.k); });
 $('#guard').addEventListener('click', e=>{ const b = e.target.closest('[data-k]'); if(b) openDay(b.dataset.k); });
 $('#btnCompact').onclick = () => { S.settings.compact = !S.settings.compact; save(); render(); };
-$('#btnEx').onclick = () => { S.settings.showEx = !S.settings.showEx; save(); render(); if(S.settings.showEx) $('#exCal').scrollIntoView({behavior: reduced ? 'auto' : 'smooth', block:'start'}); };
+$('#btnEx').onclick = () => { S.settings.showEx = !S.settings.showEx; save(); render(); };
 $('#prev').onclick = () => { view = new Date(view.getFullYear(), view.getMonth()-1, 1); render(-1); };
 $('#next').onclick = () => { view = new Date(view.getFullYear(), view.getMonth()+1, 1); render(1); };
 $('#btnToday').onclick = () => { const d = view < today ? 1 : -1; view = new Date(today.getFullYear(), today.getMonth(), 1); render(d); openDay(keyOf(today)); };
