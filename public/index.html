@@ -68,7 +68,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:16px;fl
 .weekdays{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;margin-bottom:12px;font-size:11px;color:var(--muted);text-align:center;letter-spacing:.18em;font-weight:600}
 .weekdays .sun{color:#ff8a8a}.weekdays .sat{color:#8ab8ff}
 .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;transform-style:preserve-3d}
-.day{--h:140;--s:0;--a:.2;position:relative;aspect-ratio:1/1.08;border-radius:18px;padding:10px 11px;cursor:pointer;text-align:left;border:1px solid rgba(255,255,255,.06);
+.day{--h:140;--s:0;--a:.2;position:relative;min-height:122px;border-radius:18px;padding:10px 11px;cursor:pointer;text-align:left;border:1px solid rgba(255,255,255,.06);
   background:hsla(var(--h),80%,46%,var(--a));
   transition:transform .4s var(--ease),box-shadow .4s var(--ease),border-color .4s;display:flex;flex-direction:column;overflow:hidden;
   animation:pop .7s var(--ease) backwards;animation-delay:calc(var(--i) * 12ms)}
@@ -366,13 +366,12 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
   .legend .bar{width:140px}
   .cal{padding:10px;border-radius:22px}
   .grid,.weekdays{gap:5px}
-  .day{border-radius:12px;padding:6px 6px;aspect-ratio:1/1.2}
+  .day{border-radius:12px;padding:6px 5px;min-height:64px}
   .day .num{font-size:14px}
   .day.today .num{padding:0 5px;margin-left:-2px}
   .day .free,.day .titles em{display:none}
   .day .titles{margin-top:3px;gap:2px}
   .day .ev-chip{font-size:8.5px;padding:0 1px 0 2px;border-left-width:2px;border-radius:3px;text-overflow:clip;letter-spacing:-.03em}
-  .day .ev-chip:nth-child(n+3){display:none}
   .day .ev-chip b{margin-right:2px}
   .day .tr .more{display:none}
   .day .ev-chip b i{display:none}
@@ -1067,10 +1066,10 @@ function render(dir = 0){
     if(+d === +today) cls.push('today');
     if(d.getDay()===0) cls.push('sun'); if(d.getDay()===6) cls.push('sat');
     const kev = keyEvents(inf.items, k);
-    const titles = kev.slice(0,3).sort((a,b)=> a.t.localeCompare(b.t)).map(x=>`<span class="ev-chip" style="--c:${CAT[x.cat].c}" title="${esc((x.t ? x.t + ' ' : '') + x.label)}">${x.t ? `<b>${x.t.slice(0,2)}<i>${x.t.slice(2)}</i></b>` : ''}${esc(x.label)}</span>`).join('');
+    const titles = kev.slice().sort((a,b)=> a.t.localeCompare(b.t)).map(x=>`<span class="ev-chip" style="--c:${CAT[x.cat].c}" title="${esc((x.t ? x.t + ' ' : '') + x.label)}">${x.t ? `<b>${x.t.slice(0,2)}<i>${x.t.slice(2)}</i></b>` : ''}${esc(x.label)}</span>`).join('');
     const a = (0.2 + inf.score*0.22).toFixed(2);
-    html += `<button class="${cls.join(' ')}" data-k="${k}" style="--i:${i};--h:${inf.hue};--s:${inf.score.toFixed(3)};--a:${a}" aria-label="${d.getMonth()+1}월 ${d.getDate()}일, ${kev.length ? '주요 일정 ' + esc(kev.slice(0,3).map(x=>x.label).join(', ')) : '일정 없음'}, 빈 시간 ${fmtH(inf.free)}">
-      <div class="top"><span class="num">${d.getDate()}</span><span class="tr">${kev.length>3?`<em class="more" title="일정 ${kev.length-3}개 더">+${kev.length-3}</em>`:""}${dueCnt[k]?`<span class="tb" title="마감 과제 ${dueCnt[k]}개">과제 ${dueCnt[k]}</span>`:''}</span></div>
+    html += `<button class="${cls.join(' ')}" data-k="${k}" style="--i:${i};--h:${inf.hue};--s:${inf.score.toFixed(3)};--a:${a}" aria-label="${d.getMonth()+1}월 ${d.getDate()}일, ${kev.length ? '일정 ' + esc(kev.map(x=>(x.t ? x.t + ' ' : '') + x.label).join(', ')) : '일정 없음'}, 빈 시간 ${fmtH(inf.free)}">
+      <div class="top"><span class="num">${d.getDate()}</span><span class="tr">${dueCnt[k]?`<span class="tb" title="마감 과제 ${dueCnt[k]}개">과제 ${dueCnt[k]}</span>`:''}</span></div>
       <div class="titles">${titles}</div>
       <div class="free">여유 <b>${fmtH(inf.free)}</b></div>
     </button>`;
@@ -2059,6 +2058,7 @@ $('#clRun').onclick = () => { const [y, mo] = $('#clMonth').value.split('-').map
 $('#clUndo').onclick = () => { undoCleanup(); clRefresh(); };
 
 const pbText = $('#pbText'), pbHintDefault = $('#pbHint').innerHTML;
+if(matchMedia('(max-width:720px)').matches) pbText.placeholder = '예) 내일 저녁 7시 필테';
 const pbFmt = e => { const d = parseLocal(e.date); return `${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]}) ${e.start ? e.start + ' ' : ''}${e.title}`; };
 function pbPreview(){
   pbText.style.height = 'auto'; pbText.style.height = Math.min(pbText.scrollHeight, 180) + 'px';
