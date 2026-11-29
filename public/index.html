@@ -716,6 +716,17 @@ const addDays = (d,n) => new Date(d.getFullYear(), d.getMonth(), d.getDate()+n, 
 const fmtTime = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const fmtH = h => { const m = Math.round(h*6)*10, H = Math.floor(m/60), M = m%60; return H && M ? `${H}시간 ${M}분` : H ? `${H}시간` : `${M}분`; };
 const fmtHC = h => { const m = Math.round(h*6)*10, H = Math.floor(m/60), M = m%60; return M ? `${H}h ${M}m` : `${H}h`; };
+/* 일정명에서 숫자와 ':'를 자동으로 빼요 (예: "1:1 면담" → "면담", "19:00 필라테스" → "필라테스") */
+const cleanTitle = t => {
+  const c = String(t ?? '')
+    .replace(/[0-9０-９]+\s*(?:회차|번째|주차|교시|차|회|번|명|강|부)(?=[\s,.)\]]|$)/g, ' ')   // "2차 회식" → "회식"
+    .replace(/[0-9０-９:：]/g, ' ')
+    .replace(/[(\[【][\s\/.~\-–·,]*[)\]】]/g, ' ')                                           // 비어 버린 괄호 제거
+    .replace(/^[\s~\-–·,./]+|[\s~\-–·,./]+$/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return c || '일정';
+};
 const uid = () => Math.random().toString(36).slice(2,10);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -724,6 +735,7 @@ function buildIndex(){
   index = new Map(); tlCache.clear(); recCache.clear();
   const get = k => { if(!index.has(k)) index.set(k,{items:[], iv:[], allDay:0}); return index.get(k); };
   for(const ev of S.events){
+    ev.title = cleanTitle(ev.title);
     if(ev.allDay){
       let d = parseLocal(ev.start); const end = parseLocal(ev.end || ev.start);
       let guard = 0;
@@ -1810,7 +1822,7 @@ const NLP = (() => {
       if(e <= st.min) e = Math.min(st.min + 60, 1439);
       start = fmt(st.min); end = fmt(Math.min(e, 1439));
     }
-    return {events: days.map(d => ({date: keyOf(d), start, end, title, guessed})), tasks: []};
+    return {events: days.map(d => ({date: keyOf(d), start, end, title: cleanTitle(title), guessed})), tasks: []};
   }
 
   function parse(text, base){
@@ -1832,10 +1844,10 @@ function applyRows(evRows, taskRows, src){
   const seen = new Set(S.events.map(e => `${e.title}|${e.start}`));
   evRows.forEach(row => {
     if(!row.querySelector('[type=checkbox]').checked) return;
-    const date = row.querySelector('.rd').value, st = row.querySelector('.rs').value, en = row.querySelector('.re').value, title = row.querySelector('.rt').value.trim();
-    if(!date || !title) return;
-    if(DROP_RX.test(title)){ drop++; return; }
-    const day = parseLocal(date);
+    const date = row.querySelector('.rd').value, st = row.querySelector('.rs').value, en = row.querySelector('.re').value, raw = row.querySelector('.rt').value.trim();
+    if(!date || !raw) return;
+    if(DROP_RX.test(raw)){ drop++; return; }
+    const title = cleanTitle(raw), day = parseLocal(date);
     let ev;
     if(!st) ev = {id:uid(), title, allDay:true, start:date, end:keyOf(addDays(day,1)), src};
     else {
@@ -1902,7 +1914,7 @@ function applyItems(events, tasks, src){
   let ne = 0, nt = 0, dup = 0, drop = 0, firstDay = null;
   const seen = new Set(S.events.map(e => `${e.title}|${e.start}`));
   for(const it of events){
-    const title = String(it.title || '').trim(); if(!it.date || !title) continue;
+    const title = cleanTitle(it.title); if(!it.date || !String(it.title || '').trim()) continue;
     if(DROP_RX.test(title)){ drop++; continue; }
     const day = parseLocal(it.date);
     let ev;
