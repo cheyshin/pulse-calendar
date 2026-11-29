@@ -792,17 +792,53 @@ const RX_EX = /운동|헬스|피티|필테|밷민|배드|크핏|클밍|\bPT\b|�
 const RX_ST = /스터디|공부\s*모임|독서\s*모임|북클럽|세미나|강의|수업|학원|과외|회화|레슨|특강|워크숍|study|class|lecture|seminar/i;
 const RX_MEET = /모임|스터디|동아리|약속|회식|파티|만남|미팅|북클럽|meetup/i;
 const categorize = t => RX_EX.test(t) ? 'exercise' : RX_ST.test(t) ? 'study' : 'event';
+/* ---------- '모임' 판별: 운동이 아니면서 사람 이름 · 지역 · 학교 · 만남 관련 말이 있으면 모임 ---------- */
+const RX_SOCIAL = /모임|스터디|동아리|약속|회식|파티|만남|미팅|북클럽|meetup|생일|생파|번개|뒤풀이|송년회|신년회|동창|동기|동문|데이트|결혼식|돌잔치|집들이|브런치|커피|카페|맛집|술자리|한잔|밥약|(?<![가-힣])밥(?![가-힣])|(?<![가-힣])(?:점심|저녁)(?![가-힣])/i;
+const REGIONS = '강남|송파|서초|강동|강서|마포|용산|종로|성동|광진|동대문|성북|강북|도봉|노원|은평|서대문|양천|구로|금천|영등포|동작|관악|중랑|홍대|신촌|이태원|성수|건대|잠실|판교|분당|일산|수원|인천|부산|대전|대구|광주|제주|여의도|압구정|청담|신사|합정|연남|망원|을지로|명동|광화문|종각|혜화|대학로|왕십리|사당|신림|선릉|역삼|삼성동|교대|용인|하남|위례|문정|가락|천호|목동|상암|노량진|이촌|한남|성남|고양|안양|부천|김포|광명|서울|경기|가로수길|익선동|서촌|북촌|연희|이대|안국|코엑스';
+const RX_REGION = new RegExp(`(?<![가-힣])(?:${REGIONS})`);
+const RX_STATION = /(?<![가-힣])([가-힣]{1,4})역(?![가-힣])/;
+const NOT_STATION = /^(?:지|영|무|번|구|외|전|수|반|공|하|상|부|중|역|이|해|안)$/;
+const RX_SCHOOL = /대학교|대학원|대학|고등학교|중학교|초등학교|학교|캠퍼스|학회|(?<![가-힣])[가-힣]{2,4}(?:대|고|초)(?![가-힣])/;
+const NOT_SCHOOL = /^(?:근현대|최고|광고|재고|경고|보고|신고|참고|마감고|세대|시대|무대|확대|연대기|기대|교대|생초|연초|월초|학기초|중고)$/;
+const SURNAMES = '김이박최정강조윤장임한오서신권황안송류전홍고문양손배백허유남심노하곽성차주우구민진지엄채원천방공현함변염여추도소석선설마길연위표명기반왕금옥육인맹제모탁국어은편용';
+const RX_FULLNAME = new RegExp(`(?<![가-힣A-Za-z])([${SURNAMES}][가-힣]{2})(?![가-힣])`, 'g');
+const NOT_NAME_END = /[역점회관산장실팀청증료식업품권국군로길터당집비금판표과부소사교구시도동함록본건획리화]$/;
+const NOT_NAME = /^(?:장보기|신청서|이력서|계약서|연구원|정비원|한마당|오리엔|이마트|정기전|조별과|고속도|안내서|이동중|정산서|주간회|기획서|보고서|문서함|이메일|유튜브|인스타|노트북|구글링|마케팅|미팅룸|성수기|비수기|우체국|하루종|전체회|선물용|강의실|정리함|연말정|원데이|주말농|도서관|미용실|공부방|영어책|일본어|중국어|한국어|프로젝|디자인|서포터|오프닝|오후반|오전반|저녁반|한강공|소개팅)$/;
+const RX_PERSON_SUFFIX = /([가-힣]{1,4})(?:님|씨|쌤|선생님|교수님|선배|후배|언니|오빠|누나|동생|이랑|랑)(?![가-힣])/g;
+const NOT_PERSON_STEM = /^(?:사|자|파|노|호|바|날|솜|말|글|맵|고객|하느|하나)$/;
+function hasPerson(t){
+  for(const m of t.matchAll(RX_PERSON_SUFFIX)) if(!NOT_PERSON_STEM.test(m[1])) return true;
+  for(const m of t.matchAll(RX_FULLNAME)) if(!NOT_NAME_END.test(m[1]) && !NOT_NAME.test(m[1])) return true;
+  return false;
+}
+function hasRegion(t){
+  if(RX_REGION.test(t)) return true;
+  const m = t.match(RX_STATION);
+  return !!(m && !NOT_STATION.test(m[1]));
+}
+function hasSchool(t){
+  const m = t.match(RX_SCHOOL);
+  return !!(m && !NOT_SCHOOL.test(m[0]));
+}
+const isMeet = (t, place = '') => {
+  if(categorize(t) === 'exercise') return false;
+  const s = `${t} ${place}`;
+  return RX_SOCIAL.test(s) || hasPerson(t) || hasRegion(s) || hasSchool(s);
+};
+const RX_AI_MEET = /(?<![A-Za-z])AI(?![A-Za-z])|에이아이|인공지능/i;
 /* 이동·준비 시간 (분)
    - 운동·플룻: 앞뒤 이동 20분
    - 배드민턴: 앞뒤 이동 20분 + 출발 전 준비 1시간 (새벽 = 07시 전에 시작하면 준비 없음)
-   - 모임: 앞뒤 이동 30분 + 출발 전 준비 1시간
+   - 모임(운동이 아니면서 사람 이름·지역·학교·만남 관련 말이 있는 일정): 앞뒤 이동 30분 + 출발 전 준비 1시간
+   - AI 모임: 앞뒤 이동 1시간 + 출발 전 준비 1시간
    - 일본어: 앞뒤 이동 30분 + 준비 1시간 (같은 날 2번이면 먼저 하는 일정에만 준비)
    - 강남·송파 (제목이나 장소에 있으면): 이동을 앞뒤 30분으로 (준비 시간은 활동 규칙 그대로) */
 const BUFFER = {
   exercise:{pre:20, post:20, prep:0},
   badminton:{pre:20, post:20, prep:60},
   meet:{pre:30, post:30, prep:60},
-  japanese:{pre:30, post:30, prep:60}
+  japanese:{pre:30, post:30, prep:60},
+  aiMeet:{pre:60, post:60, prep:60}
 };
 const RX_BADMINTON = /배드민턴|밷민|배드/;
 const RX_TRAVEL20 = /플룻|플루트|flute/i;
@@ -813,8 +849,8 @@ const bufferOf = (t, startMin, place, firstJapanese) => {
   if(RX_JAPANESE.test(t)) r = {...BUFFER.japanese, prep: firstJapanese ? 60 : 0};
   else if(RX_BADMINTON.test(t)) r = startMin < 7*60 ? BUFFER.exercise : BUFFER.badminton;
   else if(categorize(t) === 'exercise' || RX_TRAVEL20.test(t)) r = BUFFER.exercise;
-  else if(RX_MEET.test(t)) r = BUFFER.meet;
-  if(RX_FAR.test(`${t} ${place || ''}`)) r = {pre:30, post:30, prep: r ? r.prep : 0};
+  else if(isMeet(t, place)) r = RX_AI_MEET.test(t) ? BUFFER.aiMeet : BUFFER.meet;
+  if(RX_FAR.test(`${t} ${place || ''}`)) r = {pre: Math.max(30, r ? r.pre : 0), post: Math.max(30, r ? r.post : 0), prep: r ? r.prep : 0};
   return r;
 };
 const slotTime = i => { const m = T0*60 + i*SLOT; return `${pad(Math.floor(m/60))}:${pad(m%60)}`; };
@@ -941,11 +977,11 @@ const shortLabel = t => String(t).replace(/\[[^\]]*\]|\([^)]*\)|【[^】]*】/g,
 const ABBR = [[/필라테스/g,'필테'],[/배드민턴/g,'밷민'],[/클라이언트/g,'클라'],[/프로젝트/g,'플젝'],[/크로스핏/g,'크핏'],[/클라이밍/g,'클밍'],[/웨이트\s*트레이닝/g,'웨이트'],[/영어\s*회화/g,'영회'],[/생일\s*파티/g,'생파'],[/아르바이트/g,'알바'],[/점심\s*약속/g,'점약'],[/저녁\s*약속/g,'저약'],[/스터디\s*모임/g,'스터디'],[/(\S+)\s*예약/g,'$1']];
 const abbr = t => ABBR.reduce((s, [rx, r]) => s.replace(rx, r), shortLabel(t)).replace(/\s+/g, ' ').trim() || shortLabel(t);
 function keyEvents(items, key){
-  const rank = {exercise:0, study:1, event:2}, seen = new Set();
-  const list = items.map(it => ({cat: categorize(it.ev.title), label: abbr(it.ev.title), h: it.allDay ? 24 : (it.e - it.s)/36e5, t: it.allDay ? '' : fmtTime(it.s)}));
-  if(key && timeline(key).swim) list.push({cat:'exercise', label:'수영', h:2, t:'09:00'});
+  const seen = new Set();
+  const list = items.map(it => { const cat = categorize(it.ev.title); return {cat, rk: cat === 'exercise' ? 0 : (cat === 'study' || isMeet(it.ev.title, it.ev.location)) ? 1 : 2, label: abbr(it.ev.title), h: it.allDay ? 24 : (it.e - it.s)/36e5, t: it.allDay ? '' : fmtTime(it.s)}; });
+  if(key && timeline(key).swim) list.push({cat:'exercise', rk:0, label:'수영', h:2, t:'09:00'});
   return list
-    .sort((a,b) => rank[a.cat] - rank[b.cat] || b.h - a.h)
+    .sort((a,b) => a.rk - b.rk || b.h - a.h)
     .filter(x => x.label && !seen.has(x.label) && seen.add(x.label));
 }
 
