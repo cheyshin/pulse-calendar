@@ -204,6 +204,11 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:none;border-ra
 .ev .tag.preset{background:rgba(56,189,248,.15);color:#7dd3fc}
 .sec-title{font-size:11px;letter-spacing:.2em;color:var(--muted);font-weight:600;margin:22px 0 10px}
 .add{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.day-pb{display:flex;gap:8px;align-items:center}
+.day-pb input{flex:1;min-width:0;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:14px;padding:11px 14px;font-size:14px;outline:none;transition:border-color .25s}
+.day-pb input:focus{border-color:hsla(var(--h),85%,60%,.6)}
+.dp-hint{font-size:11.5px;color:var(--mute,#8b8b93);margin:6px 2px 0;line-height:1.45}
+.dp-hint.warn{color:#fca5a5}
 .add input[type=text]{flex:1 1 100%}
 .add input[type=time]{flex:1 1 90px;color-scheme:dark}
 .chk{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);cursor:pointer}
@@ -585,7 +590,7 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
         </div>
         <div class="ex-legend" id="exLegend"></div>
         <div class="ex-grid" id="exGrid"></div>
-        <p class="dl-note">그림이 클수록 오래 운동한 날이에요(2시간 이상이면 가장 크게). 이동 시간은 빼고, 수영은 1시간에 45분 · 필라테스는 50분만 실제 운동으로 셌어요. 오늘 이후(점선 칸)는 예정. 오른쪽 칸은 그 주(월–일) 하루 평균, 맨 아래 줄은 이 달 요일별 평균이에요.</p>
+        <p class="dl-note">그림이 클수록 오래 운동한 날이에요(2시간 이상이면 가장 크게). 이동 시간은 빼고, 수영은 1시간에 45분 · 필라테스는 50분만 실제 운동으로 셌어요. 오늘 이후(점선 칸)는 예정. 오른쪽 칸은 그 주(일–토) 하루 평균, 맨 아래 줄은 이 달 요일별 평균이에요.</p>
       </section>
     </div>
 
@@ -701,6 +706,12 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
     <div class="m-daily" id="mDaily"></div>
     <p class="sec-title" id="mTaskTitle">THIS WEEK · 과제</p>
     <ul class="t-list" id="mTasks"></ul>
+    <p class="sec-title">PROMPT · 말로 넣기 / 지우기</p>
+    <form class="day-pb" id="dayPb">
+      <input type="text" id="dpText" maxlength="200" autocomplete="off" placeholder="예) 저녁 7시 강남 친구 약속 · 배드민턴 삭제 · 전부 지워줘" aria-label="이 날 일정 말로 넣기 또는 지우기">
+      <button class="btn primary" type="submit">실행</button>
+    </form>
+    <p class="dp-hint" id="dpHint">날짜를 안 적으면 이 날에 넣어요. ‘삭제·지워’를 붙이면 이 날 일정 중 맞는 걸 지워요. 모임은 준비·이동 시간이 자동으로 붙어요.</p>
     <p class="sec-title">SCHEDULE</p>
     <div class="ev-list" id="evList"></div>
     <p class="sec-title">ADD</p>
@@ -1046,6 +1057,17 @@ const isMeet = (t, place = '') => {
   const s = `${t} ${place}`;
   return RX_SOCIAL.test(s) || hasPerson(t) || hasRegion(s) || hasSchool(s);
 };
+/* ★ 모임 판별은 여기 한 곳에서만 해요. 달력 칸 표시 · 이동/준비 시간 · 저녁 약속 처리가 모두 이 함수를 써요.
+   모임 = 사람 만나는 일정(isMeet) + 밖에서 하는 수업·강의·스터디(온라인·집·혼자 하는 건 제외).
+   모임으로 판별되면 bufferOf가 반드시 준비 시간 + 앞뒤 이동 시간을 붙여요. */
+const RX_ONLINE = /온라인|인강|줌|zoom|비대면|웨비나|webinar/i;
+const isGathering = (t, place = '') => {
+  const c = categorize(t);
+  if(c === 'rest' || c === 'exercise') return false;
+  if(isMeet(t, place)) return true;
+  if(c === 'study') return RX_MEET_STRONG.test(t) || !(RX_SOLO.test(t) || isHomePlace(place) || RX_ONLINE.test(t));
+  return false;
+};
 const RX_AI_MEET = /(?<![A-Za-z])AI(?![A-Za-z])|에이아이|인공지능/i;
 /* 이동·준비 시간 (분)
    - 운동·플룻: 앞뒤 이동 20분
@@ -1078,7 +1100,7 @@ const bufferOf = (t, startMin, place, firstJapanese) => {
   if(RX_JAPANESE.test(t)) r = {...BUFFER.japanese, prep: firstJapanese ? 60 : 0};
   else if(RX_BADMINTON.test(t)) r = startMin < 7*60 ? BUFFER.exercise : BUFFER.badminton;
   else if(categorize(t) === 'exercise' || RX_TRAVEL20.test(t)) r = BUFFER.exercise;
-  else if(isMeet(t, place)) r = RX_AI_MEET.test(t) ? BUFFER.aiMeet : BUFFER.meet;
+  else if(isGathering(t, place)) r = RX_AI_MEET.test(t) ? BUFFER.aiMeet : BUFFER.meet;   // 모든 모임: 준비 + 이동
   if(RX_FAR.test(`${t} ${place || ''}`)) r = {pre: Math.max(30, r ? r.pre : 0), post: Math.max(30, r ? r.post : 0), prep: r ? r.prep : 0};
   return r;
 };
@@ -1100,9 +1122,9 @@ function timeline(key){
     occ.push({a, z, o, title:it.ev.title, place:it.ev.location || ''});
   }
   // 저녁 약속(17:00–20:30 사이에 걸친 모임)이 있는 날은 자동 저녁 식사를 넣지 않음
-  const dinnerOut = occ.some(e => e.a < (20.5 - T0)*SPH && e.z > (17 - T0)*SPH && isMeet(e.title, e.place));
+  const dinnerOut = occ.some(e => e.a < (20.5 - T0)*SPH && e.z > (17 - T0)*SPH && isGathering(e.title, e.place));
   // 저녁 약속(17시 이후에 시작하는 모임)은 끝나는 시간과 상관없이 21시까지 이어지는 걸로 봄
-  for(const e of occ) if(e.a >= (17 - T0)*SPH && e.a < NS && e.z < NS && isMeet(e.title, e.place)){ fillRange(e.z, NS, e.o); e.z = NS; }
+  for(const e of occ) if(e.a >= (17 - T0)*SPH && e.a < NS && e.z < NS && isGathering(e.title, e.place)){ fillRange(e.z, NS, e.o); e.z = NS; }
   // 17–19시에 시작하는 운동(예: 17–20시 배드민턴)이 있으면 출발 직전에 저녁을 30분 간단히 (준비는 그 앞으로)
   const eveEx = occ.find(e => e.a >= (17 - T0)*SPH && e.a < (19 - T0)*SPH && categorize(e.title) === 'exercise');
   // 이동·준비 시간 (일정이 우선, 빈 칸만 채움)
@@ -1287,13 +1309,14 @@ function guardWeek(mon){
 }
 const subj = k => SUBJ.find(s=>s.k===k);
 
-/* key events shown inside each calendar cell: exercise (incl. the weekday swim routine) & groups first, then the longest */
+/* 달력 칸에는 밖에 나가는 일정만: 운동(평일 수영 포함) · 모임(isGathering). 개인 공부 · 휴식 · 집에서 하는 일은 빼요 */
+const isOuting = (t, place = '') => categorize(t) === 'exercise' || isGathering(t, place);
 const shortLabel = t => String(t).replace(/\[[^\]]*\]|\([^)]*\)|【[^】]*】/g, ' ').replace(/\s+/g, ' ').trim() || String(t).trim();
 const ABBR = [[/필라테스/g,'필테'],[/배드민턴/g,'밷민'],[/클라이언트/g,'클라'],[/프로젝트/g,'플젝'],[/크로스핏/g,'크핏'],[/클라이밍/g,'클밍'],[/웨이트\s*트레이닝/g,'웨이트'],[/영어\s*회화/g,'영회'],[/생일\s*파티/g,'생파'],[/아르바이트/g,'알바'],[/점심\s*약속/g,'점약'],[/저녁\s*약속/g,'저약'],[/스터디\s*모임/g,'스터디'],[/(\S+)\s*예약/g,'$1']];
 const abbr = t => ABBR.reduce((s, [rx, r]) => s.replace(rx, r), shortLabel(t)).replace(/\s+/g, ' ').trim() || shortLabel(t);
 function keyEvents(items, key){
   const seen = new Set();
-  const list = items.map(it => { const cat = categorize(it.ev.title); return {cat, rk: cat === 'exercise' ? 0 : (cat === 'study' || isMeet(it.ev.title, it.ev.location)) ? 1 : 2, label: abbr(it.ev.title), full: shortLabel(it.ev.title), h: it.allDay ? 24 : (it.e - it.s)/36e5, t: it.allDay ? '' : fmtTime(it.s)}; });
+  const list = items.filter(it => isOuting(it.ev.title, it.ev.location)).map(it => { const cat = categorize(it.ev.title); return {cat, rk: cat === 'exercise' ? 0 : 1, label: abbr(it.ev.title), full: shortLabel(it.ev.title), h: it.allDay ? 24 : (it.e - it.s)/36e5, t: it.allDay ? '' : fmtTime(it.s)}; });
   if(key && timeline(key).swim) list.push({cat:'exercise', rk:0, label:'수영', full:'수영', h:2, t:'09:00'});
   return list
     .sort((a,b) => a.rk - b.rk || b.h - a.h)
@@ -1408,13 +1431,7 @@ function render(dir = 0){
   const y = view.getFullYear(), m = view.getMonth();
   $('#monthTitle').innerHTML = `${m+1}월<span class="yr">${y}</span>`;
   $('#eyebrow').textContent = `${new Date(y,m,1).toLocaleString('en',{month:'long'})} · busy map`;
-  // 항상 5주(35칸). 이번 달은 오늘이 속한 주(일요일)부터, 다른 달은 1일이 있는 주부터
-  // (6줄짜리 달은 그 달 날짜가 더 많이 보이도록 한 주 밀어서 시작)
-  const isCurMonth = y === today.getFullYear() && m === today.getMonth();
-  const wkStart = new Date(today.getFullYear(), today.getMonth(), today.getDate() - today.getDay());
-  const fd = new Date(y, m, 1).getDay(), nd = new Date(y, m+1, 0).getDate();
-  const shift = fd + nd > 35 && (fd + nd) - 35 > 7 - fd ? 7 : 0;
-  const start = isCurMonth ? wkStart : new Date(y, m, 1 - fd + shift);
+  const {start, wkStart} = calRange(y, m);
   const grid = $('#grid');
   const dueCnt = {}; S.tasks.forEach(t=>{ if(t.due) dueCnt[t.due] = (dueCnt[t.due]||0) + 1; });
   let html = '';
@@ -1921,27 +1938,38 @@ function exDay(k){
 }
 const fmtS = h => { const m = Math.round(h*60), H = Math.floor(m/60), M = m%60; return H && M ? `${H}h${M}m` : H ? `${H}h` : `${M}m`; };
 const icPx = h => Math.round(16 + 24 * Math.min(1, h / 2));     // 그림 크기: 0분 16px → 2시간 이상 40px
+/* 달력에 보이는 35칸(5주, 일요일 시작) — 일정 달력과 운동 달력이 같이 써요.
+   이번 달은 오늘이 속한 주부터, 다른 달은 1일이 있는 주부터 (6줄짜리 달은 그 달 날짜가 더 많이 보이도록 한 주 밀어서 시작) */
+function calRange(y, m){
+  const isCurMonth = y === today.getFullYear() && m === today.getMonth();
+  const wkStart = new Date(today.getFullYear(), today.getMonth(), today.getDate() - today.getDay());
+  const fd = new Date(y, m, 1).getDay(), nd = new Date(y, m+1, 0).getDate();
+  const shift = fd + nd > 35 && (fd + nd) - 35 > 7 - fd ? 7 : 0;
+  return {start: isCurMonth ? wkStart : new Date(y, m, 1 - fd + shift), wkStart};
+}
 function renderExercise(){
   if(!S.settings.showEx) return;
-  const y = view.getFullYear(), m = view.getMonth(), first = new Date(y, m, 1), last = new Date(y, m+1, 0);
-  const tk = keyOf(today);
+  const y = view.getFullYear(), m = view.getMonth(), last = new Date(y, m+1, 0);
+  const tk = keyOf(today), {start, wkStart} = calRange(y, m);
   const dowSum = Array(7).fill(0), dowCnt = Array(7).fill(0), used = new Set();
   let monthDone = 0, monthPlan = 0, rows = '';
-  for(let w = monday(first); w <= last; w = addDays(w, 7)){
+  for(let wi = 0; wi < 5; wi++){
+    const w = addDays(start, wi*7);
     let wk = 0, cells = '';
     for(let i = 0; i < 7; i++){
       const d = addDays(w, i), k = keyOf(d), ex = exDay(k), inM = d.getMonth() === m;
+      const shown = inM || (d >= wkStart && d < addDays(wkStart, 7));   // 일정 달력처럼 오늘이 속한 주는 다른 달 날짜도 흐리게 하지 않음
       wk += ex.total;
       if(inM){ dowSum[d.getDay()] += ex.total; dowCnt[d.getDay()]++; if(k <= tk) monthDone += ex.total; else monthPlan += ex.total; }
       ex.parts.forEach(p => used.add(p.k));
-      const cls = ['ex-day', inM ? '' : 'other', k > tk ? 'future' : '', k === tk ? 'today' : '', ex.total ? '' : 'none'].filter(Boolean).join(' ');
+      const cls = ['ex-day', shown ? '' : 'other', k > tk ? 'future' : '', k === tk ? 'today' : '', ex.total ? '' : 'none'].filter(Boolean).join(' ');
       cells += `<button type="button" class="${cls}" data-k="${k}" aria-label="${d.getMonth()+1}월 ${d.getDate()}일 운동 ${ex.total ? ex.parts.map(p => `${p.name} 실제 ${fmtH(p.h)}`).join(', ') : '없음'}">
         <span class="n">${d.getDate()}</span><span class="t">${ex.total ? fmtS(ex.total) : ''}</span>
         <span class="ics">${ex.parts.map(p => spIcon(p, icPx(p.h))).join('')}</span></button>`;
     }
     rows += cells + `<div class="ex-wk"><small>일평균</small><b>${wk ? fmtS(wk/7) : '–'}</b></div>`;
   }
-  const order = [1,2,3,4,5,6,0], avg = i => dowSum[i]/(dowCnt[i]||1), mx = Math.max(0.01, ...order.map(avg));
+  const order = [0,1,2,3,4,5,6], avg = i => dowSum[i]/(dowCnt[i]||1), mx = Math.max(0.01, ...order.map(avg));
   const avgRow = order.map(i => `<div class="ex-avg"><span class="bar"><i style="height:${(avg(i)/mx*100).toFixed(1)}%"></i></span><b>${avg(i) ? fmtS(avg(i)) : '–'}</b><small>${DOW[i]} 평균</small></div>`).join('');
   const nd = last.getDate(), dayAvg = (monthDone + monthPlan) / nd;
   $('#exGrid').innerHTML = order.map(i => `<span class="ex-dow">${DOW[i]}</span>`).join('') + '<span class="ex-dow">주 일평균</span>'
@@ -2830,6 +2858,95 @@ $('#promptBar').onsubmit = e => {
   toast(`일정 ${a.ne}개${a.nt ? `, 과제 ${a.nt}개` : ''}를 넣었어요 ✓` + (a.dup ? ` (중복 ${a.dup}개 제외)` : '') + (r.dropped || a.drop ? ` (‘목표·달성’ ${r.dropped + a.drop}개 폐기)` : ''));
 };
 $('#pbMore').onclick = () => { $('#nlText').value = pbText.value; $('#btnText').click(); };
+
+/* ---------- 날짜 창 프롬프트: 이 날에 말로 일정 넣기 / 지우기 ----------
+   - 날짜가 없으면 열어 둔 날로 넣어요 ("저녁 7시 친구 약속")
+   - 삭제·지워·없애·빼·취소가 있으면 이 날(또는 적은 날짜) 일정 중 이름·시간이 맞는 걸 지워요 ("배드민턴 삭제", "3시 일정 지워", "전부 지워줘")
+   - 바꿔·옮겨 같은 수정은 '말로 수정하기'(AI)로 넘겨요
+   - 넣은 일정이 모임이면 bufferOf 규칙대로 준비·이동 시간이 타임라인에 자동으로 붙어요 */
+const DP_DEL_RX = /삭제|지워|지우|없애|빼\s*(?:줘|주세요|기)|취소(?:해|시켜|하기|\s*$)/;
+const DP_ALL_RX = /전부|모두|모든|다\s*(?:삭제|지워|지우|없애|빼)|싹|전체/;
+const bufDesc = (title, place, startMin) => {
+  if(!isGathering(title, place)) return '';
+  const r = bufferOf(title, startMin, place, true); if(!r) return '';
+  return ` · 모임이라 준비 ${fmtH(r.prep/60)} + 앞뒤 이동 ${fmtH(r.pre/60)}을 붙였어요`;
+};
+function dpTargets(txt){
+  const rest = txt.replace(/(?:을|를|은|는|이|가)?\s*(?:삭제|지워|지우|없애|빼|취소)\S*/g, ' ')
+    .replace(/해\s*줘|해\s*주세요|줘|주세요|하기|좀|일정|약속\s*전부/g, ' ').replace(/\s+/g, ' ').trim();
+  const all = DP_ALL_RX.test(txt);
+  const cleaned = rest.replace(/전부|모두|모든|싹|전체|(?<![가-힣])다(?![가-힣])/g, ' ').replace(/\s+/g, ' ').trim();
+  let day = openKey, start = '', words = [];
+  if(cleaned){
+    const p = NLP.parse(cleaned, today).events[0] || NLP.parse(cleaned + ' 일정', today).events[0];   // "3시"처럼 시간만 적어도 알아듣게
+    if(p){ if(!p.guessed) day = p.date; start = p.start || ''; words = cleanTitle(p.title).split(/\s+/).filter(w => w && !/^(?:오늘|내일|모레|이\s*날|이날|그날|일정)$/.test(w)); }
+  }
+  if(!start && !words.length && !all) return {day, list: [], vague: true};
+  const norm = s => String(s).replace(/\s+/g, '').toLowerCase();
+  const ampm = /오전|오후|아침|저녁|밤|새벽|낮|[AaPp]\.?[Mm]/.test(txt);
+  const toMin = hm => +hm.slice(0, 2)*60 + +hm.slice(3, 5);
+  const sameTime = hm => ampm ? hm === start : toMin(hm) % 720 === toMin(start) % 720;   // 오전/오후를 안 적으면 3시 = 03시·15시 둘 다
+  const list = S.events.filter(ev => {
+    if(keyOf(parseLocal(ev.start)) !== day) return false;
+    if(start && (ev.allDay || !sameTime(fmtTime(parseLocal(ev.start))))) return false;
+    if(words.length && !words.some(w => norm(ev.title).includes(norm(w)) || norm(w).includes(norm(ev.title)))) return false;
+    return true;
+  });
+  return {day, list};
+}
+function dpPreview(){
+  const txt = $('#dpText').value.trim(), hint = $('#dpHint');
+  hint.className = 'dp-hint';
+  if(!txt){ hint.textContent = '날짜를 안 적으면 이 날에 넣어요. ‘삭제·지워’를 붙이면 이 날 일정 중 맞는 걸 지워요. 모임은 준비·이동 시간이 자동으로 붙어요.'; return; }
+  if(UNDO_RX.test(txt)){ hint.textContent = cleanupBackup ? '↩︎ 방금 바꾼 것을 되돌려요 — Enter' : '되돌릴 변경이 없어요'; return; }
+  if(DP_DEL_RX.test(txt)){
+    const t = dpTargets(txt);
+    hint.className = 'dp-hint warn';
+    hint.textContent = t.vague ? '🗑 무엇을 지울지 이름이나 시간을 적어 주세요 (예: 배드민턴 삭제, 3시 일정 지워, 전부 지워줘)'
+      : t.list.length ? `🗑 ${t.list.length}개 삭제: ${t.list.slice(0, 3).map(ev => `${evTime(ev)} ${ev.title}`).join(' · ')}${t.list.length > 3 ? ` 외 ${t.list.length - 3}개` : ''} — Enter`
+      : '지울 일정을 찾지 못했어요 (평일 아침 수영처럼 자동으로 들어간 루틴은 지울 수 없어요)';
+    return;
+  }
+  if(isEditCmd(txt)){ hint.textContent = '✏️ 말로 수정 — Enter를 누르면 AI가 고칠 일정을 찾아서 보여 줘요'; return; }
+  const r = NLP.parse(txt, today);
+  const evs = r.events.map(e => e.guessed ? Object.assign({}, e, {date: openKey}) : e);
+  hint.textContent = evs.length || r.tasks.length
+    ? `＋ ${evs.slice(0, 3).map(pbFmt).join(' · ')}${r.tasks.length ? `${evs.length ? ' · ' : ''}과제 ${r.tasks.length}개` : ''} — Enter`
+    : '아직 알아들은 일정이 없어요. 시간과 이름을 함께 적어 주세요 (예: 저녁 7시 친구 약속)';
+}
+$('#dpText').addEventListener('input', dpPreview);
+$('#dayPb').onsubmit = e => {
+  e.preventDefault();
+  const inp = $('#dpText'), txt = inp.value.trim(); if(!txt) return;
+  const done = () => { inp.value = ''; dpPreview(); };
+  if(UNDO_RX.test(txt)){ if(cleanupBackup){ undoCleanup(); openDay(openKey); done(); } else toast('되돌릴 변경이 없어요'); return; }
+  if(DP_DEL_RX.test(txt)){
+    const t = dpTargets(txt);
+    if(t.vague){ toast('무엇을 지울지 이름이나 시간을 적어 주세요'); return; }
+    if(!t.list.length){ toast('지울 일정을 찾지 못했어요'); return; }
+    if(t.list.length > 1 && !confirm(`이 일정 ${t.list.length}개를 지울까요?\n\n${t.list.map(ev => `${evTime(ev)} ${ev.title}`).join('\n')}`)) return;
+    cleanupBackup = {events: S.events.map(ev => Object.assign({}, ev)), memos: Object.assign({}, S.memos), overrides: JSON.parse(JSON.stringify(S.overrides || {}))};
+    const del = new Set(t.list.map(ev => ev.id));
+    t.list.forEach(ev => rememberOverride(ev, {deleted:true}));
+    S.events = S.events.filter(ev => !del.has(ev.id));
+    save(); render(); openDay(openKey); $('#clUndo').hidden = false; done();
+    toast(`일정 ${t.list.length}개를 지웠어요 (“되돌려”로 복구)`);
+    return;
+  }
+  if(isEditCmd(txt)){
+    const d = parseLocal(openKey), cmd = /\d{1,2}\s*월\s*\d{1,2}\s*일|오늘|내일|모레|[월화수목금토일]요일/.test(txt) ? txt : `${d.getMonth()+1}월 ${d.getDate()}일 ${txt}`;
+    runEditCommand(cmd).then(ok => { if(ok){ openDay(openKey); done(); } });
+    return;
+  }
+  const r = NLP.parse(txt, today);
+  const evs = r.events.map(x => x.guessed ? Object.assign({}, x, {date: openKey, guessed: false}) : x);
+  const a = applyItems(evs, r.tasks, 'text');
+  if(!a.ne && !a.nt){ toast(a.dup ? '이미 있는 일정이에요' : '알아들은 일정이 없어요. 예) 저녁 7시 친구 약속'); return; }
+  save(); render(); openDay(openKey); done();
+  const first = evs.find(x => x.start);
+  const buf = first ? bufDesc(first.title, '', +first.start.slice(0, 2)*60 + +first.start.slice(3)) : '';
+  toast(`일정 ${a.ne}개${a.nt ? `, 과제 ${a.nt}개` : ''}를 넣었어요 ✓${buf}` + (a.dup ? ` (중복 ${a.dup}개 제외)` : ''));
+};
 
 /* ---------- boot ---------- */
 initBg();
