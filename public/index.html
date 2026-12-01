@@ -218,6 +218,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:none;border-ra
 .blk.swim{background:repeating-linear-gradient(135deg,#ff8a3d 0 7px,#ffa463 7px 14px)}
 .blk.meal{opacity:.88}
 .blk.travel{background:repeating-linear-gradient(135deg,#71717a 0 6px,#52525b 6px 12px);color:#f4f4f5;box-shadow:none}
+.blk.self{color:#052e16;box-shadow:none}
 .blk.prep{background:#a1a1aa;color:#18181b;box-shadow:none}
 .blk.tiny{font-size:9.5px;line-height:1;padding:0 6px}
 .blk.tiny small{margin-left:4px;font-size:9px;opacity:.85}   /* 짧은 칸(이동 20분 등)도 시간 병기 */
@@ -682,7 +683,7 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
     </div>
     <div class="stats3">
       <div><b id="sBusy">0h</b><span>일정 + 이동·준비</span></div>
-      <div><b id="sFree">16h</b><span>빈 시간 (05–21시)</span></div>
+      <div><b id="sFree">16h</b><span>개인 시간 (05–21시 · 자기계발 포함)</span></div>
       <div><b id="sCount">0</b><span>일정 수</span></div>
     </div>
     <p class="sec-title">DAILY · 오늘 할 것</p>
@@ -732,6 +733,7 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
         <span><i style="background:repeating-linear-gradient(135deg,#71717a 0 3px,#52525b 3px 6px)"></i>이동</span>
         <span><i style="background:#a1a1aa"></i>준비</span>
         <span><i style="background:#2dd4bf"></i>휴식</span>
+        <span><i style="background:#4ade80"></i>자기계발</span>
         <span style="color:#8b8b93"><i class="dash" style="background:repeating-linear-gradient(135deg,rgba(255,255,255,.35) 0 1.5px,transparent 1.5px 4px)!important"></i>추천(데일리 · 과제 · 공부)</span>
       </div>
     </div>
@@ -931,7 +933,7 @@ function buildIndex(){
     while(day < e && guard++ < 60){
       const next = addDays(day,1);
       const cs = Math.max(s, day), ce = Math.min(e, next);
-      if(ce > cs){ const b = get(keyOf(day)); b.items.push({ev, s:new Date(cs), e:new Date(ce)}); if(!isRest(ev.title)) b.iv.push([cs,ce]); }   // 휴식은 바쁨에 넣지 않음
+      if(ce > cs){ const b = get(keyOf(day)); b.items.push({ev, s:new Date(cs), e:new Date(ce)}); if(!isRest(ev.title) && !isSelf(ev.title)) b.iv.push([cs,ce]); }   // 휴식 · 자기계발은 바쁨에 넣지 않음 (개인 시간)
       day = next;
     }
   }
@@ -950,7 +952,7 @@ function buildIndex(){
 function info(key){
   const b = index.get(key), tl = timeline(key);
   const busy = Math.min(24, (b ? b.busy : 0) + tl.buffer);          // 일정 + 이동·준비 시간
-  const free = tl.blank;
+  const free = tl.personal;                                           // 개인 시간 = 빈 시간 + 휴식 + 자기계발
   const score = freeScore(free);
   return {busy, free, score, hue: Math.round(140*(1-score)), items: b ? b.items : []};
 }
@@ -968,7 +970,8 @@ const CAT = {
   event:{name:'일정', c:'#6b7cff'}, exercise:{name:'운동', c:'#ff8a3d'}, study:{name:'공부 모임', c:'#c77dff'},
   swim:{name:'수영', c:'#ff8a3d'}, meal:{name:'식사', c:'#f2c94c'},
   travel:{name:'이동', c:'#71717a'}, prep:{name:'준비', c:'#a1a1aa'},
-  rest:{name:'휴식', c:'#2dd4bf'}
+  rest:{name:'휴식', c:'#2dd4bf'},
+  self:{name:'자기계발', c:'#4ade80'}
 };
 /* 휴식: 개인 시간으로 계산(바쁨에 안 들어가고 빈 시간에 포함), 이동·준비 시간 없음 */
 function isRest(t){ return /휴식|쉬기|쉬는\s*시간|낮잠|휴게|멍\s*때리기|힐링|(?<![A-Za-z])(?:rest|break|nap)(?![A-Za-z])/i.test(t); }
@@ -1051,7 +1054,12 @@ const isPrep = t => RX_PREP.test(String(t).trim());
    '점심 약속', '친구랑 저녁', '강남 점심'처럼 사람·약속·장소 말이 붙으면 지금처럼 모임 */
 const RX_MEAL = /^(?:아침|점심|저녁|아점|브런치|간식|야식|식사|밥)(?:\s*(?:밥|식사|먹기|시간))?$|^밥\s*먹기$|혼밥|도시락/;
 const isMeal = t => RX_MEAL.test(String(t).trim());
-const categorize = t => isRest(t) ? 'rest' : isPrep(t) ? 'prep' : isMeal(t) ? 'meal' : RX_EX.test(t) ? 'exercise' : RX_ST.test(t) ? 'study' : 'event';
+/* 자기계발: 혼자 하는 생산적인 일(일본어 과제 · AI 작업 · 공부 · 독서 · 코딩 …)은 바쁜 일정이 아니라 개인 시간으로 셈.
+   모임·스터디·미팅·약속, 밖에서 듣는 수업·학원·레슨이 붙으면 지금처럼 일정·모임 */
+const RX_SELF = /작업|과제|숙제|공부|복습|예습|독서|책\s*읽기|코딩|블로그|글쓰기|일기|인강|강의\s*듣기|듀오링고|duolingo|영단어|단어\s*외우기|쉐도잉|자기\s*계발|사이드\s*프로젝트|포트폴리오/i;
+const RX_SELF_NOT = /모임|스터디|밋업|meetup|미팅|meeting|해커톤|hackathon|세미나|약속|만남|수업|학원|레슨|과외|클래스|class|회화|워크숍/i;
+const isSelf = t => RX_SELF.test(t) && !RX_SELF_NOT.test(t);
+const categorize = t => isRest(t) ? 'rest' : isPrep(t) ? 'prep' : isMeal(t) ? 'meal' : RX_EX.test(t) ? 'exercise' : isSelf(t) ? 'self' : RX_ST.test(t) ? 'study' : 'event';
 /* ---------- '모임' 판별: 운동이 아니면서 사람 이름 · 지역 · 학교 · 만남 관련 말이 있으면 모임 ---------- */
 const RX_SOCIAL = /모임|스터디|동아리|약속|회식|파티|만남|미팅|북클럽|meetup|밋업|해커톤|생일|생파|번개|뒤풀이|송년회|신년회|동창|동기|동문|데이트|결혼식|돌잔치|집들이|브런치|커피|카페|맛집|술자리|한잔|밥약|(?<![가-힣])밥(?![가-힣])|(?<![가-힣])(?:점심|저녁)(?![가-힣])/i;
 const REGIONS = '강남|송파|서초|강동|강서|마포|용산|종로|성동|광진|동대문|성북|강북|도봉|노원|은평|서대문|양천|구로|금천|영등포|동작|관악|중랑|홍대|신촌|이태원|성수|건대|잠실|판교|분당|일산|수원|인천|부산|대전|대구|광주|제주|여의도|압구정|청담|신사|합정|연남|망원|을지로|명동|광화문|종각|혜화|대학로|왕십리|사당|신림|선릉|역삼|삼성동|교대|용인|하남|위례|문정|가락|천호|목동|상암|노량진|이촌|한남|성남|고양|안양|부천|김포|광명|서울|경기|가로수길|익선동|서촌|북촌|연희|이대|안국|코엑스'
@@ -1090,7 +1098,7 @@ const RX_MEET_STRONG = /모임|스터디|밋업|meetup|미팅|meeting|해커톤|
 const isHomePlace = p => /^(?:우리\s*)?집$|^자택$|^home$/i.test(String(p).trim());
 const isMeet = (t, place = '') => {
   const c = categorize(t);
-  if(c === 'exercise' || c === 'rest' || c === 'prep' || c === 'meal') return false;
+  if(c === 'exercise' || c === 'rest' || c === 'prep' || c === 'meal' || c === 'self') return false;
   if(!RX_MEET_STRONG.test(t) && (RX_SOLO.test(t) || isHomePlace(place))) return false;
   if(String(place).trim()) return true;                 // 장소(위치)가 적혀 있으면 약속
   const s = `${t} ${place}`;
@@ -1102,7 +1110,7 @@ const isMeet = (t, place = '') => {
 const RX_ONLINE = /온라인|인강|줌|zoom|비대면|웨비나|webinar/i;
 const isGathering = (t, place = '') => {
   const c = categorize(t);
-  if(c === 'rest' || c === 'exercise' || c === 'prep' || c === 'meal') return false;
+  if(c === 'rest' || c === 'exercise' || c === 'prep' || c === 'meal' || c === 'self') return false;
   if(isMeet(t, place)) return true;
   if(c === 'study') return RX_MEET_STRONG.test(t) || !(RX_SOLO.test(t) || isHomePlace(place) || RX_ONLINE.test(t));
   return false;
@@ -1133,7 +1141,7 @@ const isJpSolo = t => (RX_JAPANESE.test(t) || /듀오링고|duolingo/i.test(t)) 
 const isJpMeet = t => RX_JAPANESE.test(t) && !isJpSolo(t);
 const RX_FAR = /강남|송파/;
 const bufferOf = (t, startMin, place, firstJapanese) => {
-  if(isRest(t) || isPrep(t) || isMeal(t)) return null;   // 휴식 · 준비 · 식사 일정엔 이동·준비를 붙이지 않음
+  if(isRest(t) || isPrep(t) || isMeal(t) || isSelf(t)) return null;   // 휴식 · 준비 · 식사 · 자기계발(집에서 혼자)엔 이동·준비를 붙이지 않음
   let r = null;
   if(isJpSolo(t)) return null;                                   // 집에서 혼자 하는 일본어(공부·숙제·듀오링고)는 이동 없음
   if(RX_JAPANESE.test(t)) r = {...BUFFER.japanese, prep: firstJapanese ? 60 : 0};
@@ -1221,6 +1229,8 @@ function timeline(key){
   const r = {
     slots,
     blank: count(x => !x || x.cat === 'rest'),
+    self: count(x => x && x.cat === 'self'),
+    personal: count(x => !x || x.cat === 'rest' || x.cat === 'self'),   // 개인 시간 (달력 색 · 지킴이 · 경고 기준)
     buffer: count(x => x && (x.cat === 'travel' || x.cat === 'prep')),
     swim: slots.some(x => x && x.cat === 'swim')
   };
@@ -1318,7 +1328,8 @@ function recWeek(mon){
       if(st>=0){ for(let a=st; a<j; a+=SPH){ const len = Math.min(SPH, j-a); if(len >= SPH/2) chunks.push([a, len]); } st = -1; }
     }
     chunks.sort((x,y)=> (y[1]-x[1]) || ((x[0]<SPH)-(y[0]<SPH)) || (x[0]-y[0]));   // 1시간 덩어리 우선, 05시대는 후순위
-    let budget = Math.max(0, S.settings.goal*SPH - taskSlots); const chosen = [];   // 과제 시간만큼 공부 추천은 줄임
+    const selfSlots = slots.filter(x => x && x.cat === 'self').length;
+    let budget = Math.max(0, S.settings.goal*SPH - taskSlots - selfSlots); const chosen = [];   // 과제 · 직접 넣은 자기계발 시간만큼 공부 추천은 줄임
     for(const c of chunks){ if(budget < SPH/2) break; const len = Math.min(c[1], budget); chosen.push([c[0], len]); budget -= len; }
     chosen.sort((x,y)=>x[0]-y[0]);
     for(const [a,len] of chosen){
@@ -1339,7 +1350,7 @@ function guardWeek(mon){
   const days = [], exMap = new Map();
   let blankSum = 0, exH = 0;
   for(let i=0;i<5;i++){
-    const d = addDays(mon,i), k = keyOf(d), {slots, blank} = timeline(k);
+    const d = addDays(mon,i), k = keyOf(d), {slots, personal: blank} = timeline(k);
     days.push({d, k, blank}); blankSum += blank;
     slots.forEach(s=>{
       if(!s || (s.cat!=='exercise' && s.cat!=='swim')) return;
@@ -1454,7 +1465,7 @@ function renderTimeline(k){
 function adviceFor(k){
   const d = parseLocal(k), tk = keyOf(today);
   if(k < tk) return '';
-  const {blank, slots} = timeline(k), plan = taskPlan(), mon = monday(d);
+  const {personal: blank, slots} = timeline(k), plan = taskPlan(), mon = monday(d);
   const wd = d.getDay() >= 1 && d.getDay() <= 5, g = guardWeek(mon);
   const lines = [], fixes = [];
   if(blank <= PERSONAL_MIN) lines.push(`이 날 개인 시간은 <b>${fmtH(blank)}</b>로 최소 ${PERSONAL_MIN}시간에 못 미쳐요.`);
