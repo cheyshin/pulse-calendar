@@ -457,6 +457,10 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
 .m-daily button{font:inherit;font-size:12px;padding:6px 12px;border-radius:99px;border:1px solid var(--c);background:transparent;color:var(--c);cursor:pointer;transition:.2s}
 .m-daily button.done{background:var(--c);color:#0b0b0d;font-weight:700}
 .m-daily .m-sep{width:1px;align-self:stretch;background:var(--line);margin:0 4px}
+.w-note{width:100%;box-sizing:border-box;resize:vertical;min-height:72px;font:inherit;font-size:13px;line-height:1.55;color:#f4f4f5;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:14px;padding:10px 12px;outline:none;transition:border-color .2s}
+.w-note:focus{border-color:rgba(253,230,138,.55)}
+.w-stat{margin:6px 2px 0;font-size:11px;color:var(--dim);display:flex;justify-content:space-between;gap:8px}
+.w-stat b{color:#d4d4d8;font-weight:600}
 .dl-wk{font-size:12px;color:var(--muted)}
 /* 운동 달력 */
 .ex-cal{border-radius:30px}
@@ -517,6 +521,12 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
 .m-nav button{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.04);color:inherit;cursor:pointer;display:grid;place-items:center;transition:.2s}
 .m-nav button:hover{border-color:var(--line-2);background:rgba(255,255,255,.08)}
 .day .tr{display:flex;align-items:center;gap:4px}
+/* 내가 쓴 하루 요약: 날짜 숫자 옆에 한 줄 (넘치면 …, 마우스를 올리면 전체) */
+.day .top{gap:6px}
+.day .top .num,.day .top .tr{flex:none}.day .top .tb{white-space:nowrap}
+.day .memo{flex:1 1 auto;min-width:0;font-size:10.5px;font-weight:600;line-height:1.2;color:#fde68a;text-align:left;word-break:keep-all;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.day .memo::before{content:"✎ ";opacity:.7}
+@media (max-width:720px){.day .memo{font-size:8.5px}.day .memo::before{content:""}}
 .day .tb{font-size:9.5px;font-weight:800;background:#fff;color:#000;border-radius:99px;padding:1px 6px;line-height:1.3}
 @media (max-width:720px){.day .tb{position:absolute;top:6px;right:6px;font-size:0;width:7px;height:7px;padding:0;box-shadow:0 0 8px #fff}.btn.naver .full{display:none}}
 @media (min-width:721px){.btn.naver .short{display:none}}
@@ -625,6 +635,14 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
           <select id="tDue" aria-label="마감 요일"></select>
           <button type="submit" aria-label="과제 추가">+</button>
         </form>
+      </div>
+      <div class="panel" id="weekPanel">
+        <div class="t-head">
+          <h3>한 주 돌아보기</h3>
+          <div class="t-nav"><button id="wPrev" aria-label="이전 주">‹</button><span id="wWeek"></span><button id="wNext" aria-label="다음 주">›</button></div>
+        </div>
+        <textarea id="wNote" class="w-note" rows="3" maxlength="600" placeholder="이번 주는 어땠나요? 잘한 것 · 아쉬운 것 · 다음 주에 바꿀 것" aria-label="이번 주 요약"></textarea>
+        <p class="w-stat" id="wStat"></p>
       </div>
       <div class="panel" id="dailyPanel">
         <div class="t-head">
@@ -741,6 +759,7 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
         <span><i style="background:#a1a1aa"></i>준비</span>
         <span><i style="background:#2dd4bf"></i>휴식</span>
         <span><i style="background:#4ade80"></i>자기계발</span>
+        <span><i style="background:#ff8a3d;opacity:.75"></i>취미(플룻)</span>
         <span style="color:#8b8b93"><i class="dash" style="background:repeating-linear-gradient(135deg,rgba(255,255,255,.35) 0 1.5px,transparent 1.5px 4px)!important"></i>추천(데일리 · 과제 · 공부)</span>
       </div>
     </div>
@@ -846,7 +865,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let S = fresh();
 let session = {id:null, token:null, guest:false, photo:false};
 function normalize(p){ const o = Object.assign(fresh(), p || {}); o.settings = Object.assign(fresh().settings, (p && p.settings) || {}); return o; }
-function fresh(){ return {events:[], memos:{}, tasks:[], done:{}, doneTasks:[], daily:{}, overrides:{}, auto:{}, presetVer:0, presetTasks:[], settings:{full:9, allDay:6, goal:4, showRec:true}, seeded:false}; }
+function fresh(){ return {events:[], memos:{}, tasks:[], done:{}, doneTasks:[], daily:{}, overrides:{}, auto:{}, weekNotes:{}, presetVer:0, presetTasks:[], settings:{full:9, allDay:6, goal:4, showRec:true}, seeded:false}; }
 /* ---------- server sync (per-account storage) ---------- */
 async function api(path, opts = {}){
   const headers = {'content-type':'application/json'};
@@ -978,7 +997,8 @@ const CAT = {
   swim:{name:'수영', c:'#ff8a3d'}, meal:{name:'식사', c:'#f2c94c'},
   travel:{name:'이동', c:'#71717a'}, prep:{name:'준비', c:'#a1a1aa'},
   rest:{name:'휴식', c:'#2dd4bf'},
-  self:{name:'자기계발', c:'#4ade80'}
+  self:{name:'자기계발', c:'#4ade80'},
+  hobby:{name:'취미활동', c:'#ff8a3d'}   // 색은 운동과 같지만 운동 시간에는 안 셈
 };
 /* 휴식: 개인 시간으로 계산(바쁨에 안 들어가고 빈 시간에 포함), 이동·준비 시간 없음 */
 function isRest(t){ return /휴식|쉬기|쉬는\s*시간|낮잠|휴게|멍\s*때리기|힐링|(?<![A-Za-z])(?:rest|break|nap)(?![A-Za-z])/i.test(t); }
@@ -1066,7 +1086,9 @@ const isMeal = t => RX_MEAL.test(String(t).trim());
 const RX_SELF = /작업|과제|숙제|공부|복습|예습|독서|책\s*읽기|코딩|블로그|글쓰기|일기|인강|강의\s*듣기|듀오링고|duolingo|영단어|영어\s*단어|단어\s*외우기|쉐도잉|자기\s*계발|사이드\s*프로젝트|포트폴리오/i;
 const RX_SELF_NOT = /모임|스터디|밋업|meetup|미팅|meeting|해커톤|hackathon|세미나|약속|만남|수업|학원|레슨|과외|클래스|class|회화|워크숍/i;
 const isSelf = t => RX_SELF.test(t) && !RX_SELF_NOT.test(t);
-const categorize = t => isRest(t) ? 'rest' : isPrep(t) ? 'prep' : isMeal(t) ? 'meal' : RX_EX.test(t) ? 'exercise' : isSelf(t) ? 'self' : RX_ST.test(t) ? 'study' : 'event';
+/* 취미활동: 플룻처럼 나가서 하는 취미 (달력 칸에 나오고 앞뒤 이동 20분, 색은 운동과 같음). 운동 시간 · 운동 달력에는 안 셈 */
+const RX_HOBBY = /플룻|플루트|flute/i;
+const categorize = t => isRest(t) ? 'rest' : isPrep(t) ? 'prep' : isMeal(t) ? 'meal' : RX_EX.test(t) ? 'exercise' : RX_HOBBY.test(t) ? 'hobby' : isSelf(t) ? 'self' : RX_ST.test(t) ? 'study' : 'event';
 /* ---------- '모임' 판별: 운동이 아니면서 사람 이름 · 지역 · 학교 · 만남 관련 말이 있으면 모임 ---------- */
 const RX_SOCIAL = /모임|스터디|동아리|약속|회식|파티|만남|미팅|북클럽|meetup|밋업|해커톤|생일|생파|번개|뒤풀이|송년회|신년회|동창|동기|동문|데이트|결혼식|돌잔치|집들이|브런치|커피|카페|맛집|술자리|한잔|밥약|(?<![가-힣])밥(?![가-힣])|(?<![가-힣])(?:점심|저녁)(?![가-힣])/i;
 const REGIONS = '강남|송파|서초|강동|강서|마포|용산|종로|성동|광진|동대문|성북|강북|도봉|노원|은평|서대문|양천|구로|금천|영등포|동작|관악|중랑|홍대|신촌|이태원|성수|건대|잠실|판교|분당|일산|수원|인천|부산|대전|대구|광주|제주|여의도|압구정|청담|신사|합정|연남|망원|을지로|명동|광화문|종각|혜화|대학로|왕십리|사당|신림|선릉|역삼|삼성동|교대|용인|하남|위례|문정|가락|천호|목동|상암|노량진|이촌|한남|성남|고양|안양|부천|김포|광명|서울|경기|가로수길|익선동|서촌|북촌|연희|이대|안국|코엑스'
@@ -1105,7 +1127,7 @@ const RX_MEET_STRONG = /모임|스터디|밋업|meetup|미팅|meeting|해커톤|
 const isHomePlace = p => /^(?:우리\s*)?집$|^자택$|^home$/i.test(String(p).trim());
 const isMeet = (t, place = '') => {
   const c = categorize(t);
-  if(c === 'exercise' || c === 'rest' || c === 'prep' || c === 'meal' || c === 'self') return false;
+  if(c === 'exercise' || c === 'rest' || c === 'prep' || c === 'meal' || c === 'self' || c === 'hobby') return false;
   if(!RX_MEET_STRONG.test(t) && (RX_SOLO.test(t) || isHomePlace(place))) return false;
   if(String(place).trim()) return true;                 // 장소(위치)가 적혀 있으면 약속
   const s = `${t} ${place}`;
@@ -1117,7 +1139,7 @@ const isMeet = (t, place = '') => {
 const RX_ONLINE = /온라인|인강|줌|zoom|비대면|웨비나|webinar/i;
 const isGathering = (t, place = '') => {
   const c = categorize(t);
-  if(c === 'rest' || c === 'exercise' || c === 'prep' || c === 'meal' || c === 'self') return false;
+  if(c === 'rest' || c === 'exercise' || c === 'prep' || c === 'meal' || c === 'self' || c === 'hobby') return false;
   if(isMeet(t, place)) return true;
   if(c === 'study') return RX_MEET_STRONG.test(t) || !(RX_SOLO.test(t) || isHomePlace(place) || RX_ONLINE.test(t));
   return false;
@@ -1389,8 +1411,8 @@ function guardWeek(mon){
 }
 const subj = k => SUBJ.find(s=>s.k===k);
 
-/* 달력 칸에는 밖에 나가는 일정만: 운동(평일 수영 포함) · 플룻 · 모임(isGathering). 개인 공부 · 휴식 · 집에서 하는 일은 빼요 */
-const isOuting = (t, place = '') => categorize(t) === 'exercise' || RX_TRAVEL20.test(t) || isGathering(t, place);   // 플룻처럼 나가서 하는 레슨도 달력 칸에
+/* 달력 칸에는 밖에 나가는 일정만: 운동(평일 수영 포함) · 취미활동(플룻) · 모임(isGathering). 개인 공부 · 휴식 · 집에서 하는 일은 빼요 */
+const isOuting = (t, place = '') => { const c = categorize(t); return c === 'exercise' || c === 'hobby' || isGathering(t, place); };   // 플룻 같은 취미활동도 달력 칸에
 const shortLabel = t => String(t).replace(/\[[^\]]*\]|\([^)]*\)|【[^】]*】/g, ' ').replace(/\s+/g, ' ').trim() || String(t).trim();
 const ABBR = [[/필라테스/g,'필테'],[/배드민턴/g,'밷민'],[/클라이언트/g,'클라'],[/프로젝트/g,'플젝'],[/크로스핏/g,'크핏'],[/클라이밍/g,'클밍'],[/웨이트\s*트레이닝/g,'웨이트'],[/영어\s*회화/g,'영회'],[/생일\s*파티/g,'생파'],[/아르바이트/g,'알바'],[/점심\s*약속/g,'점약'],[/저녁\s*약속/g,'저약'],[/스터디\s*모임/g,'스터디'],[/(\S+)\s*예약/g,'$1']];
 const abbr = t => ABBR.reduce((s, [rx, r]) => s.replace(rx, r), shortLabel(t)).replace(/\s+/g, ' ').trim() || shortLabel(t);
@@ -1561,7 +1583,7 @@ function render(dir = 0){
     const titles = kev.slice().sort((a,b)=> a.t.localeCompare(b.t)).map(x=>`<span class="ev-chip" style="--c:${CAT[x.cat].c}" title="${esc((x.t ? x.t + ' ' : '') + x.full)}">${x.t ? `<b>${x.t.slice(0,2)}<i>${x.t.slice(2)}</i></b>` : ''}<span class="ab">${esc(x.label)}</span><span class="fl">${esc(x.full)}</span></span>`).join('');
     const a = (0.2 + inf.score*0.22).toFixed(2);
     html += `<button class="${cls.join(' ')}" data-k="${k}" style="--i:${i};--h:${inf.hue};--s:${inf.score.toFixed(3)};--a:${a}" aria-label="${d.getMonth()+1}월 ${d.getDate()}일, ${kev.length ? '일정 ' + esc(kev.map(x=>(x.t ? x.t + ' ' : '') + x.label).join(', ')) : '일정 없음'}, 빈 시간 ${fmtH(inf.free)}">
-      <div class="top"><span class="num">${d.getDate()}</span><span class="tr">${dueCnt[k]?`<span class="tb" title="마감 과제 ${dueCnt[k]}개">과제 ${dueCnt[k]}</span>`:''}</span></div>
+      <div class="top"><span class="num">${d.getDate()}</span>${S.memos[k] ? `<span class="memo" title="${esc(S.memos[k])}">${esc(S.memos[k])}</span>` : ''}<span class="tr">${dueCnt[k]?`<span class="tb" title="마감 과제 ${dueCnt[k]}개">과제 ${dueCnt[k]}</span>`:''}</span></div>
       <div class="titles">${titles}</div>
       <div class="free">여유 <b>${fmtH(inf.free)}</b></div>
       <div class="busy"><b>${fmtHC(inf.busy)}</b><small>여유 ${fmtHC(inf.free)}</small></div>
@@ -1576,6 +1598,7 @@ function render(dir = 0){
   $('#btnEx').setAttribute('aria-pressed', String(!!S.settings.showEx));
   renderTasks();
   renderDaily();
+  renderWeekNote();
   renderExercise();
   if(dir && !reduced){
     const cal = S.settings.showEx ? $('#exCal') : $('#cal');
@@ -1652,7 +1675,7 @@ let useWeek = null;
 const USE_CATS = [
   {k:'travel', name:'이동', c:CAT.travel.c}, {k:'prep', name:'준비', c:CAT.prep.c},
   {k:'ex', name:'운동', c:CAT.exercise.c}, {k:'meet', name:'모임', c:CAT.event.c},
-  {k:'study', name:'공부&독서', c:CAT.study.c}, {k:'rest', name:'휴식', c:CAT.rest.c, note:'빈 시간·식사 포함'}
+  {k:'hobby', name:'취미', c:'#ffc48a'}, {k:'study', name:'공부&독서', c:CAT.study.c}, {k:'rest', name:'휴식', c:CAT.rest.c, note:'빈 시간·식사 포함'}
 ];
 function useOf(k){
   const by = {}, b = index.get(k), gather = new Map(), tp = planDay(k) || [];
@@ -1661,6 +1684,7 @@ function useOf(k){
     const c = !s ? (tp[j] ? 'study' : 'rest')
       : s.cat === 'travel' || s.cat === 'prep' ? s.cat
       : s.cat === 'exercise' || s.cat === 'swim' ? 'ex'
+      : s.cat === 'hobby' ? 'hobby'
       : s.cat === 'rest' || s.cat === 'meal' ? 'rest'
       : gather.get(s.id) ? 'meet' : 'study';
     by[c] = (by[c] || 0) + 1/SPH;
@@ -2014,6 +2038,35 @@ function ensurePresets(){
   S.presetVer = 3; save();
 }
 
+/* ---------- 한 주 돌아보기: 주(월–일)마다 글로 적는 요약, S.weekNotes['월요일 날짜'] 에 쓰는 대로 자동 저장 ---------- */
+let noteWeek = null, noteT = null;
+function renderWeekNote(){
+  if(!noteWeek) noteWeek = monday(today);
+  const mon = noteWeek, sun = addDays(mon, 6), wk = keyOf(mon), isThis = +mon === +monday(today);
+  $('#wWeek').textContent = `${isThis ? '이번 주 · ' : ''}${mon.getMonth()+1}/${mon.getDate()}–${sun.getMonth()+1}/${sun.getDate()}`;
+  const el = $('#wNote'), v = (S.weekNotes && S.weekNotes[wk]) || '';
+  if(document.activeElement !== el || el.dataset.wk !== wk){ el.value = v; el.dataset.wk = wk; }
+  // 그 주 기록 한 줄: 데일리 체크 · 끝낸 과제 · 운동
+  const ks = Array.from({length:7}, (_, i) => keyOf(addDays(mon, i)));
+  const daily = ROUTINES.reduce((a, r) => a + ks.filter(k => dailyDone(r.k, k)).length, 0);
+  const tasks = (S.doneTasks || []).filter(t => t.doneAt >= +mon && t.doneAt < +addDays(mon, 7)).length;
+  const ex = ks.reduce((a, k) => a + exDay(k).total, 0);
+  $('#wStat').innerHTML = `<span>데일리 체크 <b>${daily}</b> · 끝낸 과제 <b>${tasks}</b> · 운동 <b>${fmtH(ex)}</b></span><span id="wSaved">${v ? '저장됨' : ''}</span>`;
+}
+$('#wNote').addEventListener('input', () => {
+  const el = $('#wNote'), wk = el.dataset.wk, val = el.value; if(!wk) return;   // 이 주 · 이 글을 붙잡아 둠 (저장 전에 주를 넘겨도 안전)
+  clearTimeout(noteT);
+  $('#wSaved') && ($('#wSaved').textContent = '저장 중…');
+  noteT = setTimeout(() => {
+    if(!S.weekNotes) S.weekNotes = {};
+    const v = val.trim();
+    if(v) S.weekNotes[wk] = val; else delete S.weekNotes[wk];
+    save(); $('#wSaved') && ($('#wSaved').textContent = v ? '저장됨' : '');
+  }, 600);
+});
+$('#wPrev').onclick = () => { noteWeek = addDays(noteWeek, -7); renderWeekNote(); };
+$('#wNext').onclick = () => { noteWeek = addDays(noteWeek, 7); renderWeekNote(); };
+
 /* ---------- 데일리 체크리스트 (듀오링고 · 영어단어 · 독서) ---------- */
 let dailyWeek = null;
 function toggleDaily(k, day){
@@ -2224,7 +2277,7 @@ $('#evList').addEventListener('submit', e=>{
 $('#memoSave').onclick = () => {
   const v = $('#memoInput').value.trim();
   if(v) S.memos[openKey] = v; else delete S.memos[openKey];
-  save(); openDay(openKey); toast(v ? '한 줄 요약을 저장했어요' : '자동 요약으로 되돌렸어요');
+  save(); render(); openDay(openKey); toast(v ? '한 줄 요약을 저장했어요' : '자동 요약으로 되돌렸어요');
 };
 $('#memoInput').addEventListener('keydown', e=>{ if(e.key==='Enter') $('#memoSave').click(); });
 $('#fAll').onchange = e => { $('#fStart').disabled = $('#fEnd').disabled = e.target.checked; };
