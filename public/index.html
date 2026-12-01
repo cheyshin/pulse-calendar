@@ -1047,7 +1047,11 @@ const RX_MEET = /모임|스터디|동아리|약속|회식|파티|만남|미팅|�
 /* 준비: 직접 넣은 '준비' 일정도 자동 준비 시간과 같은 회색 카테고리 (시험 준비 · 발표 준비처럼 무언가를 준비하는 공부·일은 제외) */
 const RX_PREP = /^(?:외출\s*|나갈\s*|출근\s*)?준비(?:\s*시간)?$|외출\s*준비|나갈\s*준비|출근\s*준비|씻기|샤워|화장(?!실|품)|몸\s*단장|머리\s*(?:손질|감기|말리기)/;
 const isPrep = t => RX_PREP.test(String(t).trim());
-const categorize = t => isRest(t) ? 'rest' : isPrep(t) ? 'prep' : RX_EX.test(t) ? 'exercise' : RX_ST.test(t) ? 'study' : 'event';
+/* 식사: 제목이 식사 자체인 일정(점심 · 저녁 · 아침 · 식사 · 혼밥 …)은 노란 식사 카테고리.
+   '점심 약속', '친구랑 저녁', '강남 점심'처럼 사람·약속·장소 말이 붙으면 지금처럼 모임 */
+const RX_MEAL = /^(?:아침|점심|저녁|아점|브런치|간식|야식|식사|밥)(?:\s*(?:밥|식사|먹기|시간))?$|^밥\s*먹기$|혼밥|도시락/;
+const isMeal = t => RX_MEAL.test(String(t).trim());
+const categorize = t => isRest(t) ? 'rest' : isPrep(t) ? 'prep' : isMeal(t) ? 'meal' : RX_EX.test(t) ? 'exercise' : RX_ST.test(t) ? 'study' : 'event';
 /* ---------- '모임' 판별: 운동이 아니면서 사람 이름 · 지역 · 학교 · 만남 관련 말이 있으면 모임 ---------- */
 const RX_SOCIAL = /모임|스터디|동아리|약속|회식|파티|만남|미팅|북클럽|meetup|밋업|해커톤|생일|생파|번개|뒤풀이|송년회|신년회|동창|동기|동문|데이트|결혼식|돌잔치|집들이|브런치|커피|카페|맛집|술자리|한잔|밥약|(?<![가-힣])밥(?![가-힣])|(?<![가-힣])(?:점심|저녁)(?![가-힣])/i;
 const REGIONS = '강남|송파|서초|강동|강서|마포|용산|종로|성동|광진|동대문|성북|강북|도봉|노원|은평|서대문|양천|구로|금천|영등포|동작|관악|중랑|홍대|신촌|이태원|성수|건대|잠실|판교|분당|일산|수원|인천|부산|대전|대구|광주|제주|여의도|압구정|청담|신사|합정|연남|망원|을지로|명동|광화문|종각|혜화|대학로|왕십리|사당|신림|선릉|역삼|삼성동|교대|용인|하남|위례|문정|가락|천호|목동|상암|노량진|이촌|한남|성남|고양|안양|부천|김포|광명|서울|경기|가로수길|익선동|서촌|북촌|연희|이대|안국|코엑스'
@@ -1086,7 +1090,7 @@ const RX_MEET_STRONG = /모임|스터디|밋업|meetup|미팅|meeting|해커톤|
 const isHomePlace = p => /^(?:우리\s*)?집$|^자택$|^home$/i.test(String(p).trim());
 const isMeet = (t, place = '') => {
   const c = categorize(t);
-  if(c === 'exercise' || c === 'rest' || c === 'prep') return false;
+  if(c === 'exercise' || c === 'rest' || c === 'prep' || c === 'meal') return false;
   if(!RX_MEET_STRONG.test(t) && (RX_SOLO.test(t) || isHomePlace(place))) return false;
   if(String(place).trim()) return true;                 // 장소(위치)가 적혀 있으면 약속
   const s = `${t} ${place}`;
@@ -1098,7 +1102,7 @@ const isMeet = (t, place = '') => {
 const RX_ONLINE = /온라인|인강|줌|zoom|비대면|웨비나|webinar/i;
 const isGathering = (t, place = '') => {
   const c = categorize(t);
-  if(c === 'rest' || c === 'exercise' || c === 'prep') return false;
+  if(c === 'rest' || c === 'exercise' || c === 'prep' || c === 'meal') return false;
   if(isMeet(t, place)) return true;
   if(c === 'study') return RX_MEET_STRONG.test(t) || !(RX_SOLO.test(t) || isHomePlace(place) || RX_ONLINE.test(t));
   return false;
@@ -1129,7 +1133,7 @@ const isJpSolo = t => (RX_JAPANESE.test(t) || /듀오링고|duolingo/i.test(t)) 
 const isJpMeet = t => RX_JAPANESE.test(t) && !isJpSolo(t);
 const RX_FAR = /강남|송파/;
 const bufferOf = (t, startMin, place, firstJapanese) => {
-  if(isRest(t) || isPrep(t)) return null;            // 휴식 · 준비 일정엔 이동·준비를 또 붙이지 않음
+  if(isRest(t) || isPrep(t) || isMeal(t)) return null;   // 휴식 · 준비 · 식사 일정엔 이동·준비를 붙이지 않음
   let r = null;
   if(isJpSolo(t)) return null;                                   // 집에서 혼자 하는 일본어(공부·숙제·듀오링고)는 이동 없음
   if(RX_JAPANESE.test(t)) r = {...BUFFER.japanese, prep: firstJapanese ? 60 : 0};
@@ -1194,6 +1198,7 @@ function timeline(key){
     }
   };
   // 고친 시각이 있으면 그 시각에, 지웠으면 안 넣고, 아니면 원래 규칙대로
+  const userMeal = (lo, hi) => occ.some(e => isMeal(e.title) && e.a < (hi - T0)*SPH && e.z > (lo - T0)*SPH);   // 직접 넣은 식사 일정
   const auto = (id, o, dflt) => { const x = ov[id]; if(x === false) return; if(x && x.a != null){ fillH(x.a, x.z, x.t ? {...o, label:x.t} : o); return; } dflt(); };
   const wd = d.getDay() >= 1 && d.getDay() <= 5;
   let swimEnd = null;
@@ -1207,11 +1212,11 @@ function timeline(key){
     }
     swimEnd = x.z + 20/60;
   }
-  auto('lunch', {cat:'meal', label:'점심', id:'lunch'}, () => swimEnd != null && swimEnd <= 13.5
+  auto('lunch', {cat:'meal', label:'점심', id:'lunch'}, () => userMeal(10.5, 15) ? null : swimEnd != null && swimEnd <= 13.5
     ? place([swimEnd, 11.5, 12, 12.5, 13], 40, {cat:'meal', label:'점심', id:'lunch'}, 11, 15)
     : place([12, 12.5, 11.5, 13, 11, 13.5], wd ? 40 : 60, {cat:'meal', label:'점심', id:'lunch'}, 10.5, 15));
-  auto('breakfast', {cat:'meal', label:'아침', id:'breakfast'}, () => place([7, 7.5, 6.5, 8, 6, 8.5], 30, {cat:'meal', label:'아침', id:'breakfast'}, 5.5, 10));
-  auto('dinner', {cat:'meal', label:'저녁', id:'dinner'}, () => { if(!eveEx && !dinnerOut) place([18, 18.5, 17.5, 19, 17, 19.5], 60, {cat:'meal', label:'저녁', id:'dinner'}, 16, 21); });
+  auto('breakfast', {cat:'meal', label:'아침', id:'breakfast'}, () => userMeal(5.5, 10) ? null : place([7, 7.5, 6.5, 8, 6, 8.5], 30, {cat:'meal', label:'아침', id:'breakfast'}, 5.5, 10));
+  auto('dinner', {cat:'meal', label:'저녁', id:'dinner'}, () => { if(!eveEx && !dinnerOut && !userMeal(16, 21)) place([18, 18.5, 17.5, 19, 17, 19.5], 60, {cat:'meal', label:'저녁', id:'dinner'}, 16, 21); });
   const count = f => slots.filter(f).length / SPH;
   const r = {
     slots,
