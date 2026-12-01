@@ -222,15 +222,16 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:none;border-ra
 .blk.tiny{font-size:9.5px;line-height:1;padding:0 6px}
 .blk.tiny small{margin-left:4px;font-size:9px;opacity:.85}   /* 짧은 칸(이동 20분 등)도 시간 병기 */
 .blk.travel small,.blk.prep small{opacity:.9}
-.blk.rec{background:transparent;color:var(--c);border:1.5px dashed var(--c);box-shadow:none;font-weight:600}
-.blk.rec::before{content:"";position:absolute;inset:0;background:var(--c);opacity:.1}
+/* 앱이 추천·자동 배치한 칸(추천 공부 · 과제 · 데일리)은 색을 채우지 않고 빗금 + 점선 테두리: 실제 일정·직접 넣은 계획과 헷갈리지 않게 */
+.blk.rec,.blk.task,.blk.daily{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 34%,transparent) 0 2px,transparent 2px 8px);color:var(--c);border:1.5px dashed var(--c);box-shadow:none;font-weight:600}
 .now{position:absolute;left:0;right:0;height:2px;background:#ff4d4d;box-shadow:0 0 10px #ff4d4d;z-index:2}
 .now::before{content:"";position:absolute;left:-1px;top:-3px;width:8px;height:8px;border-radius:50%;background:#ff4d4d}
 @keyframes slideIn{from{opacity:0;transform:translateX(16px)}}
 .blk.rest{background:color-mix(in srgb,#2dd4bf 80%,transparent);color:#042f2e}
 .tl-wrap{position:relative}
-.blk[data-ev]{cursor:pointer}
-.blk[data-ev]:hover{filter:brightness(1.12);outline:1.5px solid #fff;outline-offset:-1px}
+.blk[data-ev],.blk[data-auto]{cursor:pointer}
+.blk.sel{outline:2px solid #fff;outline-offset:-1px;filter:brightness(1.15)}
+.blk[data-ev]:hover,.blk[data-auto]:hover{filter:brightness(1.12);outline:1.5px solid #fff;outline-offset:-1px}
 .tp-act .del{margin-right:auto;color:#ff8a8a}
 .tl-track{cursor:crosshair;user-select:none;-webkit-user-select:none}
 .tl-ghost{position:absolute;left:4px;right:4px;z-index:3;border-radius:7px;border:1.5px dashed #fff;background:rgba(255,255,255,.12);color:#fff;font-size:11px;font-weight:650;padding:3px 8px;pointer-events:none;font-variant-numeric:tabular-nums;min-height:16px}
@@ -243,8 +244,14 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:none;border-ra
 .tp-q{display:flex;flex-wrap:wrap;gap:5px}
 .tp-q button{font:inherit;font-size:11.5px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer}
 .tp-q button:hover{color:#fff;border-color:var(--line-2)}
+.tp-q button.prep{color:#d4d4d8;border-color:rgba(161,161,170,.5)}
 .tp-q button.rest{color:#2dd4bf;border-color:rgba(45,212,191,.45)}
 .tp-act{display:flex;justify-content:flex-end;gap:6px}
+.blk.auto-rest{background:color-mix(in srgb,var(--c) 18%,transparent);color:#99f6e4;box-shadow:none}
+.tl-restore{font:inherit;font-size:11.5px;padding:4px 10px;border-radius:999px;border:1px dashed rgba(255,255,255,.2);background:transparent;color:var(--muted);cursor:pointer}
+.tl-restore:hover{color:#fff}
+.tl-pop .tp-q[hidden],.tl-pop .btn[hidden]{display:none}
+.tl-pop input:disabled{opacity:.6}
 .tl-hint{margin:8px 0 0;font-size:11px;color:var(--dim)}
 .tl-legend{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:12px;font-size:11px;color:var(--muted)}
 .tl-legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:-1px}
@@ -414,7 +421,6 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
 .task .hrs{font-size:10.5px;font-weight:700;color:#c4b5fd;background:rgba(196,181,253,.12);border-radius:99px;padding:1px 7px;white-space:nowrap;margin-left:auto}
 .task .hrs.miss{color:#ff8a8a;background:rgba(255,138,138,.12)}
 .t-form input#tHours{flex:none;width:58px;padding:9px 8px}
-.blk.task{background:repeating-linear-gradient(135deg,#c4b5fd 0 8px,#b4a3f8 8px 16px);color:#1e1033}
 .task .due.over{color:#ff8a8a}.task .due.today{color:#fde047}
 .task.done .tt{color:var(--muted);text-decoration:line-through}
 .task.done{opacity:0;transform:translateX(40px);max-height:0;padding-top:0;padding-bottom:0;margin-top:-6px;border-color:transparent}
@@ -499,7 +505,6 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
 .ex-cal.compact .exl b{font-weight:700;color:#fff;opacity:.9;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ex-cal.compact .ex-day.other{opacity:.75}
 @media (max-width:720px){.ex-cal.compact .ex-day{min-height:56px;padding:4px 3px}.ex-cal.compact .exl span{font-size:8.5px;letter-spacing:-.04em;gap:2px}.ex-cal.compact .exl .ex-ic{width:12px;height:12px}}
-.blk.daily{background:repeating-linear-gradient(135deg,var(--c) 0 8px,color-mix(in srgb,var(--c) 82%,#000) 8px 16px);color:#0b0b0d}
 .blk.daily.done{opacity:.45;text-decoration:line-through}
 .m-nav{display:flex;gap:6px;margin-left:auto;margin-right:52px}
 .m-nav button{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.04);color:inherit;cursor:pointer;display:grid;place-items:center;transition:.2s}
@@ -576,7 +581,7 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
     <button type="button" class="pb-more" id="pbMore" title="표로 확인하면서 넣기">검토</button>
     <button class="btn primary pb-go" type="submit">추가</button>
   </form>
-  <p class="pb-hint" id="pbHint">Enter 추가 · Shift+Enter 줄바꿈 · “12월 토요일 6시 수영을 6시 30분부터로 바꿔줘”처럼 말로 수정도 돼요</p>
+  <p class="pb-hint" id="pbHint">Enter 추가 · Shift+Enter 줄바꿈 · “12월 토요일 6시 수영을 6시 30분부터로 바꿔줘”처럼 말로 수정도 돼요 · “독서 목표 주 5일 하루 1시간”처럼 목표도 바꿀 수 있어요</p>
 
   <div class="layout">
     <div class="stage" id="stage">
@@ -713,11 +718,11 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
             <input type="time" id="tpEnd" step="600" aria-label="종료 시간" required>
           </div>
           <input type="text" id="tpTitle" maxlength="60" placeholder="이 시간에 할 일 (예: 휴식, 양재 약속)" aria-label="일정 이름" required>
-          <div class="tp-q"><button type="button" data-q="휴식" class="rest">휴식</button><button type="button" data-q="독서">독서</button><button type="button" data-q="AI 작업">AI 작업</button><button type="button" data-q="일본어 과제">일본어 과제</button><button type="button" data-q="일본어 모임">일본어 모임</button><button type="button" data-q="영어 공부">영어</button></div>
-          <div class="tp-act"><button type="button" class="btn ghost del" id="tpDel" hidden>삭제</button><button type="button" class="btn" id="tpCancel">취소</button><button type="submit" class="btn primary" id="tpOk">추가</button></div>
+          <div class="tp-q"><button type="button" data-q="휴식" class="rest">휴식</button><button type="button" data-q="준비" class="prep">준비</button><button type="button" data-q="독서">독서</button><button type="button" data-q="AI 작업">AI 작업</button><button type="button" data-q="일본어 과제">일본어 과제</button><button type="button" data-q="일본어 모임">일본어 모임</button><button type="button" data-q="영어 공부">영어</button></div>
+          <div class="tp-act"><button type="button" class="btn ghost del" id="tpDel" hidden>삭제</button><button type="button" class="btn ghost" id="tpReset" hidden>원래대로</button><button type="button" class="btn" id="tpCancel">취소</button><button type="submit" class="btn primary" id="tpOk">추가</button></div>
         </form>
       </div>
-      <p class="tl-hint">빈 곳을 클릭하면 1시간, 끌면 원하는 길이만큼 일정이 들어가요 · 있는 일정 칸을 클릭하면 바로 시간·이름을 바꿀 수 있어요</p>
+      <p class="tl-hint">지나간 시간에 체크·기록 없이 비어 있던 칸은 자동으로 휴식(연한 청록)이에요 · 빗금 칸은 앱이 추천한 데일리·과제·공부예요 · 빈 곳을 클릭하면 1시간, 끌면 원하는 길이만큼 일정이 들어가요 · 있는 칸(수영 · 식사 · 이동/준비 포함)을 클릭하면 이 날만 시간·이름을 바꾸거나 지울 수 있어요</p>
       <div class="tl-legend">
         <span><i style="background:#6b7cff"></i>일정</span>
         <span><i style="background:#ff8a3d"></i>운동</span>
@@ -727,7 +732,7 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--dim)}
         <span><i style="background:repeating-linear-gradient(135deg,#71717a 0 3px,#52525b 3px 6px)"></i>이동</span>
         <span><i style="background:#a1a1aa"></i>준비</span>
         <span><i style="background:#2dd4bf"></i>휴식</span>
-        <span style="color:#8b8b93"><i class="dash"></i>추천 공부</span>
+        <span style="color:#8b8b93"><i class="dash" style="background:repeating-linear-gradient(135deg,rgba(255,255,255,.35) 0 1.5px,transparent 1.5px 4px)!important"></i>추천(데일리 · 과제 · 공부)</span>
       </div>
     </div>
     </div>
@@ -832,7 +837,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let S = fresh();
 let session = {id:null, token:null, guest:false, photo:false};
 function normalize(p){ const o = Object.assign(fresh(), p || {}); o.settings = Object.assign(fresh().settings, (p && p.settings) || {}); return o; }
-function fresh(){ return {events:[], memos:{}, tasks:[], done:{}, doneTasks:[], daily:{}, overrides:{}, presetVer:0, presetTasks:[], settings:{full:9, allDay:6, goal:4, showRec:true}, seeded:false}; }
+function fresh(){ return {events:[], memos:{}, tasks:[], done:{}, doneTasks:[], daily:{}, overrides:{}, auto:{}, presetVer:0, presetTasks:[], settings:{full:9, allDay:6, goal:4, showRec:true}, seeded:false}; }
 /* ---------- server sync (per-account storage) ---------- */
 async function api(path, opts = {}){
   const headers = {'content-type':'application/json'};
@@ -974,6 +979,55 @@ const ROUTINES = [
   {k:'eng', name:'영어단어', min:40, goal:5, subj:'en', c:'#a3e635'},
   {k:'read', name:'독서', min:30, goal:7, subj:'read', c:'#34d399', own:true}   // own: 개인 유희라 체크리스트와 따로 표시
 ];
+/* 데일리 목표(하루 분 · 주 며칠)는 말로 바꿀 수 있어요: S.settings.routines[k] = {min, goal}. 기본값은 위 ROUTINES */
+const ROUTINE_DEF = ROUTINES.map(r => ({k:r.k, min:r.min, goal:r.goal}));
+function applyRoutines(){
+  const o = (S.settings && S.settings.routines) || {};
+  ROUTINES.forEach((r, i) => { const d = ROUTINE_DEF[i], x = o[r.k] || {}; r.min = x.min || d.min; r.goal = x.goal || d.goal; });
+}
+/* 목표 말로 바꾸기: "독서 목표 주 5일", "독서 하루 1시간으로", "영어단어 매일 30분", "듀오링고 주 4번", "공부 목표 하루 3시간"
+   일정 입력(내일 7시 독서 1시간)과 헷갈리지 않게 '목표' 또는 하루/매일/주 N일 같은 말이 있어야 하고, 시각(7시 · 19:00)이 있으면 일정으로 봐요 */
+const GOAL_TARGETS = [
+  {k:'read', rx:/독서|책\s*읽기|(?<![가-힣])책(?![가-힣])|reading/i},
+  {k:'duo', rx:/듀오링고|duolingo|일본어\s*데일리/i},
+  {k:'eng', rx:/영어\s*단어|영단어|영어\s*데일리/}
+];
+function parseGoal(text){
+  const t = String(text).trim();
+  if(!t || t.includes('\n')) return null;
+  const hasGoal = /목표/.test(t), freq = /하루|매일|날마다|일주일|한\s*주|(?<![가-힣])주\s*\d/.test(t);
+  if(!hasGoal && !freq) return null;
+  if(!hasGoal && /\d+\s*시(?!간)|\d{1,2}:\d{2}|오늘|내일|모레|글피|다음\s*주|이번\s*주|\d+\s*월|\d+\s*일\s*(?:에|부터)|[월화수목금토일]요일/.test(t)) return null;
+  const out = {};
+  let m = t.match(/(?:(?<![가-힣])주|일주일에?|한\s*주에?)\s*(\d)\s*(?:일|번|회)/);
+  if(m) out.goal = +m[1];
+  else if(/매일|날마다/.test(t)) out.goal = 7;
+  else if(hasGoal && (m = t.match(/(?<![\d.])(\d)\s*(?:일|번|회)(?!\s*(?:에|부터))/))) out.goal = +m[1];
+  m = t.match(/(\d+(?:\.\d+)?)\s*시간(?:\s*(\d+)\s*분)?|(\d+)\s*분/);
+  if(m) out.min = m[3] ? +m[3] : Math.round(+m[1]*60 + (m[2] ? +m[2] : 0));
+  if(out.goal != null && !(out.goal >= 1 && out.goal <= 7)) return {err:'주 1–7일 사이로 적어 주세요'};
+  if(out.min != null && !(out.min >= 5 && out.min <= 300)) return {err:'하루 5분–5시간 사이로 적어 주세요'};
+  const tg = GOAL_TARGETS.find(g => g.rx.test(t));
+  if(tg){
+    if(out.goal == null && out.min == null) return hasGoal ? {err:'몇 분 또는 주 며칠로 바꿀지 함께 적어 주세요 (예: 독서 목표 주 5일 하루 40분)'} : null;
+    const r = ROUTINES.find(x => x.k === tg.k);
+    return {k:tg.k, name:r.name, min: out.min != null ? out.min : r.min, goal: out.goal != null ? out.goal : r.goal};
+  }
+  if(/공부/.test(t) && out.min != null && out.goal == null) return {k:'study', hours: Math.min(12, Math.max(.5, Math.round(out.min/30)/2))};
+  return null;
+}
+const goalText = g => g.err ? g.err : g.k === 'study' ? `하루 추천 공부 ${fmtH(g.hours)}` : `${g.name} 하루 ${fmtH(g.min/60)} · 주 ${g.goal}일`;
+function applyGoal(g){
+  if(g.err){ toast(g.err); return false; }
+  if(g.k === 'study') S.settings.goal = g.hours;
+  else {
+    if(!S.settings.routines) S.settings.routines = {};
+    S.settings.routines[g.k] = {min:g.min, goal:g.goal};
+  }
+  save(); render(); if(openKey && $('#dayOverlay').classList.contains('open')) openDay(openKey);
+  toast(`🎯 목표를 바꿨어요: ${goalText(g)}`);
+  return true;
+}
 const dailyDone = (k, day) => !!(S.daily && S.daily[k + '|' + day]);
 /* 그 주에 아직 남은 횟수만큼, 오늘(또는 그 주 월요일)부터 체크 안 한 날을 앞에서부터 고름 → 그 날들에 시간을 잡음 */
 function dailyPlanDays(r, mon){
@@ -990,7 +1044,10 @@ const SUBJ = [
 const RX_EX = /운동|헬스|피티|필테|밷민|배드|크핏|클밍|\bPT\b|수영|요가|필라테스|러닝|조깅|달리기|마라톤|등산|축구|농구|야구|테니스|배드민턴|탁구|클라이밍|볼링|골프|자전거|크로스핏|스트레칭|gym|workout|swim|run|yoga/i;
 const RX_ST = /스터디|공부\s*모임|독서\s*모임|북클럽|세미나|강의|수업|학원|과외|회화|레슨|특강|워크숍|study|class|lecture|seminar/i;
 const RX_MEET = /모임|스터디|동아리|약속|회식|파티|만남|미팅|북클럽|meetup/i;
-const categorize = t => isRest(t) ? 'rest' : RX_EX.test(t) ? 'exercise' : RX_ST.test(t) ? 'study' : 'event';
+/* 준비: 직접 넣은 '준비' 일정도 자동 준비 시간과 같은 회색 카테고리 (시험 준비 · 발표 준비처럼 무언가를 준비하는 공부·일은 제외) */
+const RX_PREP = /^(?:외출\s*|나갈\s*|출근\s*)?준비(?:\s*시간)?$|외출\s*준비|나갈\s*준비|출근\s*준비|씻기|샤워|화장(?!실|품)|몸\s*단장|머리\s*(?:손질|감기|말리기)/;
+const isPrep = t => RX_PREP.test(String(t).trim());
+const categorize = t => isRest(t) ? 'rest' : isPrep(t) ? 'prep' : RX_EX.test(t) ? 'exercise' : RX_ST.test(t) ? 'study' : 'event';
 /* ---------- '모임' 판별: 운동이 아니면서 사람 이름 · 지역 · 학교 · 만남 관련 말이 있으면 모임 ---------- */
 const RX_SOCIAL = /모임|스터디|동아리|약속|회식|파티|만남|미팅|북클럽|meetup|밋업|해커톤|생일|생파|번개|뒤풀이|송년회|신년회|동창|동기|동문|데이트|결혼식|돌잔치|집들이|브런치|커피|카페|맛집|술자리|한잔|밥약|(?<![가-힣])밥(?![가-힣])|(?<![가-힣])(?:점심|저녁)(?![가-힣])/i;
 const REGIONS = '강남|송파|서초|강동|강서|마포|용산|종로|성동|광진|동대문|성북|강북|도봉|노원|은평|서대문|양천|구로|금천|영등포|동작|관악|중랑|홍대|신촌|이태원|성수|건대|잠실|판교|분당|일산|수원|인천|부산|대전|대구|광주|제주|여의도|압구정|청담|신사|합정|연남|망원|을지로|명동|광화문|종각|혜화|대학로|왕십리|사당|신림|선릉|역삼|삼성동|교대|용인|하남|위례|문정|가락|천호|목동|상암|노량진|이촌|한남|성남|고양|안양|부천|김포|광명|서울|경기|가로수길|익선동|서촌|북촌|연희|이대|안국|코엑스'
@@ -1029,7 +1086,7 @@ const RX_MEET_STRONG = /모임|스터디|밋업|meetup|미팅|meeting|해커톤|
 const isHomePlace = p => /^(?:우리\s*)?집$|^자택$|^home$/i.test(String(p).trim());
 const isMeet = (t, place = '') => {
   const c = categorize(t);
-  if(c === 'exercise' || c === 'rest') return false;
+  if(c === 'exercise' || c === 'rest' || c === 'prep') return false;
   if(!RX_MEET_STRONG.test(t) && (RX_SOLO.test(t) || isHomePlace(place))) return false;
   if(String(place).trim()) return true;                 // 장소(위치)가 적혀 있으면 약속
   const s = `${t} ${place}`;
@@ -1041,7 +1098,7 @@ const isMeet = (t, place = '') => {
 const RX_ONLINE = /온라인|인강|줌|zoom|비대면|웨비나|webinar/i;
 const isGathering = (t, place = '') => {
   const c = categorize(t);
-  if(c === 'rest' || c === 'exercise') return false;
+  if(c === 'rest' || c === 'exercise' || c === 'prep') return false;
   if(isMeet(t, place)) return true;
   if(c === 'study') return RX_MEET_STRONG.test(t) || !(RX_SOLO.test(t) || isHomePlace(place) || RX_ONLINE.test(t));
   return false;
@@ -1072,7 +1129,7 @@ const isJpSolo = t => (RX_JAPANESE.test(t) || /듀오링고|duolingo/i.test(t)) 
 const isJpMeet = t => RX_JAPANESE.test(t) && !isJpSolo(t);
 const RX_FAR = /강남|송파/;
 const bufferOf = (t, startMin, place, firstJapanese) => {
-  if(isRest(t)) return null;
+  if(isRest(t) || isPrep(t)) return null;            // 휴식 · 준비 일정엔 이동·준비를 또 붙이지 않음
   let r = null;
   if(isJpSolo(t)) return null;                                   // 집에서 혼자 하는 일본어(공부·숙제·듀오링고)는 이동 없음
   if(RX_JAPANESE.test(t)) r = {...BUFFER.japanese, prep: firstJapanese ? 60 : 0};
@@ -1088,6 +1145,8 @@ const tlCache = new Map(), recCache = new Map();
 function timeline(key){
   if(tlCache.has(key)) return tlCache.get(key);
   const d = parseLocal(key), slots = Array(NS).fill(null), b = index.get(key);
+  /* 자동으로 넣는 칸(수영 · 아침/점심/저녁 · 이동/준비)을 날짜별로 지우거나 고친 기록: S.auto[날짜][id] = false(삭제) | {a, z, t}(시각은 시간 단위, t는 이름) */
+  const ov = (S.auto && S.auto[key]) || {};
   const base = +new Date(d.getFullYear(), d.getMonth(), d.getDate(), T0);
   const fillRange = (a, z, o) => { for(let i = Math.max(0, a); i < Math.min(NS, z); i++) if(!slots[i]) slots[i] = o; };
   const occ = [];
@@ -1112,12 +1171,13 @@ function timeline(key){
     const isJp = isJpMeet(e.title);
     const r = bufferOf(e.title, T0*60 + e.a*SLOT, e.place, isJp && !seenJapanese);
     if(isJp) seenJapanese = true;
-    if(!r) continue;
+    if(!r || ov['buf:' + e.o.id] === false) continue;      // 이 날 이 일정의 이동·준비를 지웠으면 건너뜀
     const pre = r.pre/SLOT, post = r.post/SLOT, prep = r.prep/SLOT, eat = e === eveEx ? 3 : 0;
-    fillRange(e.a - pre, e.a, {cat:'travel', label:'이동', id:'travel'});
-    fillRange(e.z, e.z + post, {cat:'travel', label:'이동', id:'travel'});
-    if(eat) fillRange(e.a - pre - eat, e.a - pre, {cat:'meal', label:'저녁(간단히)', id:'dinner'});
-    if(prep) fillRange(e.a - pre - eat - prep, e.a - pre - eat, {cat:'prep', label:'준비', id:'prep'});
+    const of = e.o.id;
+    fillRange(e.a - pre, e.a, {cat:'travel', label:'이동', id:'travel', of});
+    fillRange(e.z, e.z + post, {cat:'travel', label:'이동', id:'travel', of});
+    if(eat && ov.dinner == null) fillRange(e.a - pre - eat, e.a - pre, {cat:'meal', label:'저녁(간단히)', id:'dinner'});
+    if(prep) fillRange(e.a - pre - eat - prep, e.a - pre - eat, {cat:'prep', label:'준비', id:'prep', of});
   }
   const idx = h => Math.round((h - T0) * SPH);
   const fillH = (h0, h1, o) => fillRange(idx(h0), idx(h1), o);
@@ -1133,18 +1193,25 @@ function timeline(key){
       if(best >= 0){ for(let j = best; j < best + l; j++) slots[j] = o; return; }
     }
   };
+  // 고친 시각이 있으면 그 시각에, 지웠으면 안 넣고, 아니면 원래 규칙대로
+  const auto = (id, o, dflt) => { const x = ov[id]; if(x === false) return; if(x && x.a != null){ fillH(x.a, x.z, x.t ? {...o, label:x.t} : o); return; } dflt(); };
   const wd = d.getDay() >= 1 && d.getDay() <= 5;
-  if(wd){
-    // 평일 09–12: 이동 08:40–09:00 · 수영 09:00–11:00 · 이동 11:00–11:20 · 점심 11:20–12:00
-    fillH(9, 11, {cat:'swim', label:'수영', id:'swim'});
-    fillH(8 + 40/60, 9, {cat:'travel', label:'이동', id:'travel'});
-    fillH(11, 11 + 20/60, {cat:'travel', label:'이동', id:'travel'});
-    place([11 + 20/60, 11.5, 12, 12.5, 13], 40, {cat:'meal', label:'점심', id:'lunch'}, 11, 15);
-  } else {
-    place([12, 12.5, 11.5, 13, 11, 13.5], 60, {cat:'meal', label:'점심', id:'lunch'}, 10.5, 15);
+  let swimEnd = null;
+  if(wd && ov.swim !== false){
+    // 평일 09–12: 이동 08:40–09:00 · 수영 09:00–11:00 · 이동 11:00–11:20 · 점심 11:20–12:00 (날짜별로 시각을 바꾸거나 지울 수 있음)
+    const x = ov.swim && ov.swim.a != null ? ov.swim : {a:9, z:11};
+    fillH(x.a, x.z, {cat:'swim', label:x.t || '수영', id:'swim'});
+    if(ov['buf:swim'] !== false){
+      fillH(x.a - 20/60, x.a, {cat:'travel', label:'이동', id:'travel', of:'swim'});
+      fillH(x.z, x.z + 20/60, {cat:'travel', label:'이동', id:'travel', of:'swim'});
+    }
+    swimEnd = x.z + 20/60;
   }
-  place([7, 7.5, 6.5, 8, 6, 8.5], 30, {cat:'meal', label:'아침', id:'breakfast'}, 5.5, 10);
-  if(!eveEx && !dinnerOut) place([18, 18.5, 17.5, 19, 17, 19.5], 60, {cat:'meal', label:'저녁', id:'dinner'}, 16, 21);
+  auto('lunch', {cat:'meal', label:'점심', id:'lunch'}, () => swimEnd != null && swimEnd <= 13.5
+    ? place([swimEnd, 11.5, 12, 12.5, 13], 40, {cat:'meal', label:'점심', id:'lunch'}, 11, 15)
+    : place([12, 12.5, 11.5, 13, 11, 13.5], wd ? 40 : 60, {cat:'meal', label:'점심', id:'lunch'}, 10.5, 15));
+  auto('breakfast', {cat:'meal', label:'아침', id:'breakfast'}, () => place([7, 7.5, 6.5, 8, 6, 8.5], 30, {cat:'meal', label:'아침', id:'breakfast'}, 5.5, 10));
+  auto('dinner', {cat:'meal', label:'저녁', id:'dinner'}, () => { if(!eveEx && !dinnerOut) place([18, 18.5, 17.5, 19, 17, 19.5], 60, {cat:'meal', label:'저녁', id:'dinner'}, 16, 21); });
   const count = f => slots.filter(f).length / SPH;
   const r = {
     slots,
@@ -1301,6 +1368,22 @@ function keyEvents(items, key){
     .filter(x => x.label && !seen.has(x.label) && seen.add(x.label));
 }
 
+/* 이 날 05–21시 칸 중 이미 지나간 칸 수: 지난 날 = 전부, 오늘 = 지금까지, 앞으로의 날 = 0 */
+function pastSlots(k){
+  const tk = keyOf(today);
+  if(k < tk) return NS;
+  if(k > tk) return 0;
+  const now = new Date();
+  return Math.max(0, Math.min(NS, Math.floor(((now.getHours() - T0)*60 + now.getMinutes()) / SLOT)));
+}
+/* 타임라인에서 자동으로 들어간 칸의 고칠 수 있는 id: 수영 · 아침/점심/저녁 · 'buf:<일정 id>'(그 일정의 이동·준비) */
+const autoIdOf = s => s.cat === 'swim' ? 'swim' : s.cat === 'meal' ? s.id : (s.cat === 'travel' || s.cat === 'prep') && s.of ? 'buf:' + s.of : null;
+function setAuto(day, id, v){
+  if(!S.auto) S.auto = {};
+  const o = S.auto[day] || (S.auto[day] = {});
+  if(v === undefined) delete o[id]; else o[id] = v;
+  if(!Object.keys(o).length) delete S.auto[day];
+}
 function renderTimeline(k){
   const {slots} = timeline(k), rc = recFor(k), showRec = S.settings.showRec, PH = 36, SH = PH / SPH;
   let hours = '';
@@ -1308,16 +1391,20 @@ function renderTimeline(k){
   let blocks = '', i = 0, n = 0;
   const tp = planDay(k) || [], plan = taskPlan();
   const evIds = new Set(((index.get(k) || {}).items || []).map(x => x.ev.id));   // 실제 일정 칸만 클릭해서 수정
-  const same = (j, s, t, r) => s ? (slots[j] && slots[j].cat===s.cat && slots[j].label===s.label && slots[j].id===s.id) : t ? tp[j]===t : (!slots[j] && !tp[j] && rc.rec[j]===r);
+  /* 지나간 시간(지난 날은 하루 전체, 오늘은 지금까지)에 아무것도 체크·기록하지 않은 빈 칸은 자동으로 휴식 */
+  const pastIdx = pastSlots(k), REST = '__rest';
+  const recAt = j => j < pastIdx ? REST : showRec ? rc.rec[j] : null;
+  const same = (j, s, t, r) => s ? (slots[j] && slots[j].cat===s.cat && slots[j].label===s.label && slots[j].id===s.id && slots[j].of===s.of) : t ? tp[j]===t : (!slots[j] && !tp[j] && recAt(j)===r);
   while(i < NS){
-    const s = slots[i], t = !s ? tp[i] : null, r = !s && !t && showRec ? rc.rec[i] : null;
+    const s = slots[i], t = !s ? tp[i] : null, r = !s && !t ? recAt(i) : null;
     if(!s && !t && !r){ i++; continue; }
     let j = i+1; while(j < NS && same(j, s, t, r)) j++;
     const top = i*SH + 1, h = (j-i)*SH - 2, time = `${slotTime(i)}–${j===NS ? '21:00' : slotTime(j)}`;
     const size = j - i >= 5 ? ' tall' : j - i <= 2 ? ' tiny' : '';
-    if(s) blocks += `<div class="blk ${s.cat}${size}"${evIds.has(s.id) ? ` data-ev="${esc(s.id)}"` : ''} style="top:${top}px;height:${h}px;--c:${CAT[s.cat].c};animation-delay:${n*25}ms" title="${esc(s.label)} ${time}">${esc(s.label)}<small>${time}</small></div>`;
+    if(s){ const au = autoIdOf(s); blocks += `<div class="blk ${s.cat}${size}"${evIds.has(s.id) ? ` data-ev="${esc(s.id)}"` : au ? ` data-auto="${esc(au)}"` : ''} style="top:${top}px;height:${h}px;--c:${CAT[s.cat].c};animation-delay:${n*25}ms" title="${esc(s.label)} ${time}">${esc(s.label)}<small>${time}</small></div>`; }
     else if(t && plan.byId.get(t).daily){ const r = plan.byId.get(t).daily; blocks += `<div class="blk daily${size}" style="top:${top}px;height:${h}px;--c:${r.c};animation-delay:${n*25}ms" title="데일리 · ${r.name} ${time}">데일리 · ${r.name}<small>${time}</small></div>`; }
     else if(t){ const tt = plan.byId.get(t); blocks += `<div class="blk task${size}" style="top:${top}px;height:${h}px;--c:${TASK_C};animation-delay:${n*25}ms" title="과제 · ${esc(tt.title)} ${time}">과제 · ${esc(tt.title)}<small>${time}</small></div>`; }
+    else if(r === REST) blocks += `<div class="blk rest auto-rest${size}" style="top:${top}px;height:${h}px;--c:${CAT.rest.c};animation-delay:${n*25}ms" title="휴식(자동) · 체크·기록 없이 지나간 시간 ${time}">휴식<small>${time}</small></div>`;
     else { const sb = subj(r); blocks += `<div class="blk rec${size}" style="top:${top}px;height:${h}px;--c:${sb.c};animation-delay:${n*25}ms" title="추천 · ${sb.name} ${time}">추천 · ${sb.name}<small>${time}</small></div>`; }
     n++; i = j;
   }
@@ -1331,11 +1418,22 @@ function renderTimeline(k){
   $('#tl').innerHTML = `<div class="tl-hours">${hours}</div><div class="tl-track" title="클릭하거나 끌어서 시간대에 일정 넣기">${blocks}</div>`;
 
   const b = index.get(k);
-  $('#allDay').innerHTML = b ? b.items.filter(x=>x.allDay).map(x=>`<span>종일 · ${esc(x.ev.title)}</span>`).join('') : '';
+  const offs = Object.values((S.auto && S.auto[k]) || {}).filter(v => v === false).length;
+  $('#allDay').innerHTML = (b ? b.items.filter(x=>x.allDay).map(x=>`<span>종일 · ${esc(x.ev.title)}</span>`).join('') : '')
+    + (offs ? `<button type="button" class="tl-restore" data-restore>지운 자동 칸 ${offs}개 되살리기</button>` : '');
 
   const {blank, buffer} = timeline(k);
   const taskNames = [...new Set(tp.filter(Boolean))].map(id => plan.byId.get(id).title + (plan.byId.get(id).daily ? '(데일리)' : ''));
   const rest = Math.max(0, blank - rc.sum - rc.task);
+  if(k < keyOf(today)){
+    // 지난 날: 추천 대신 실제 기록 — 체크한 데일리만 한 걸로 보고, 나머지 빈 시간은 휴식
+    const done = ROUTINES.filter(r => dailyDone(r.k, k)), dh = done.reduce((a, r) => a + r.min/60, 0);
+    $('#recBox').innerHTML = `<p class="rb-title">✦ 이 날 기록</p>`
+      + (buffer ? `이동·준비 시간: <b>${fmtH(buffer)}</b>. ` : '')
+      + (done.length ? `체크한 데일리: <div class="rec-chips">${done.map(r => `<span style="color:${r.c}">${r.name} ${r.min}분</span>`).join('')}</div>` : '체크한 데일리가 없어요. ')
+      + `체크·기록 없이 지나간 빈 시간 <b>${fmtH(Math.max(0, blank - dh))}</b>은 휴식으로 셌어요.`;
+    return;
+  }
   $('#recBox').innerHTML = `<p class="rb-title">✦ 이 날 시간 계획</p>`
     + (buffer ? `이동·준비 시간: <b>${fmtH(buffer)}</b>. ` : '')
     + (rc.task > 0 ? `가장 먼저 넣은 과제: <b>${fmtH(rc.task)}</b> (${taskNames.map(esc).join(', ')}). ` : '')
@@ -1405,6 +1503,7 @@ function summarize(key, inf){
 
 /* ---------- render calendar ---------- */
 function render(dir = 0){
+  applyRoutines();
   buildIndex();
   const y = view.getFullYear(), m = view.getMonth();
   $('#monthTitle').innerHTML = `${m+1}월<span class="yr">${y}</span>`;
@@ -1529,6 +1628,11 @@ function useOf(k){
       : gather.get(s.id) ? 'meet' : 'study';
     by[c] = (by[c] || 0) + 1/SPH;
   });
+  // 지나간 날: 그 날 체크한 데일리(듀오링고 · 영어단어 · 독서)만큼 휴식 → 공부&독서 (체크 안 하고 넘어간 시간은 휴식 그대로)
+  if(k < keyOf(today)){
+    const done = Math.min(by.rest || 0, ROUTINES.reduce((a, r) => a + (dailyDone(r.k, k) ? r.min/60 : 0), 0));
+    if(done){ by.rest -= done; by.study = (by.study || 0) + done; }
+  }
   return by;
 }
 /* 도넛: 이 주 평일 하루 평균의 비율 · 아래 줄: 요일별 100% 막대 (같은 색 순서) */
@@ -2027,6 +2131,13 @@ function rememberOverride(ev, data){
   if(ev.src !== 'preset') return;
   S.overrides[ev.id] = Object.assign(S.overrides[ev.id] || {}, data);
 }
+/* 이 날 지운 자동 칸(수영 · 식사 · 이동/준비)을 모두 되살림. 시간만 바꾼 칸은 그대로 */
+$('#allDay').addEventListener('click', e => {
+  if(!e.target.closest('[data-restore]') || !openKey) return;
+  const o = (S.auto && S.auto[openKey]) || {};
+  Object.keys(o).forEach(id => { if(o[id] === false) setAuto(openKey, id, undefined); });
+  save(); render(); openDay(openKey); toast('지운 자동 칸을 되살렸어요');
+});
 $('#evList').addEventListener('click', e=>{
   const del = e.target.closest('.del');
   if(del){
@@ -2127,10 +2238,16 @@ function addEvent(rawTitle, all, startHM, endHM){
   };
   const clearGhost = () => { if(ghost) ghost.remove(); ghost = null; };
   let editId = null;                                                   // 있는 일정을 고치는 중이면 그 일정 id
-  const close = () => { pop.hidden = true; clearGhost(); editId = null; };
-  const open = (a, z, ev) => {
-    editId = ev ? ev.id : null;
-    $('#tpOk').textContent = ev ? '저장' : '추가'; $('#tpDel').hidden = !ev;
+  let editAuto = null;                                                 // 자동 칸(수영 · 식사 · 이동/준비)을 고치는 중이면 그 id
+  const unsel = () => tl.querySelectorAll('.blk.sel').forEach(x => x.classList.remove('sel'));
+  const close = () => { pop.hidden = true; clearGhost(); editId = null; editAuto = null; unsel(); };
+  const open = (a, z, ev, au) => {
+    editId = ev ? ev.id : null; editAuto = au || null;
+    const isBuf = !!(au && au.startsWith('buf:'));
+    $('#tpOk').textContent = ev || au ? '저장' : '추가'; $('#tpDel').hidden = !(ev || au);
+    $('#tpOk').hidden = isBuf; $('#tpStart').disabled = $('#tpEnd').disabled = $('#tpTitle').disabled = isBuf;
+    pop.querySelector('.tp-q').hidden = !!au;
+    $('#tpReset').hidden = !(au && !isBuf && S.auto && S.auto[openKey] && S.auto[openKey][au]);
     showGhost(a, z);
     $('#tpStart').value = hm(a); $('#tpEnd').value = hm(z); $('#tpTitle').value = ev ? ev.title : '';
     const t = track(), top = t.offsetTop + (z - T0*60) / 60 * PH + 6;
@@ -2142,7 +2259,9 @@ function addEvent(rawTitle, all, startHM, endHM){
   tl.addEventListener('pointerdown', e => {
     const t = track(); if(!t || !t.contains(e.target) || e.button) return;
     const eb = e.target.closest('.blk[data-ev]');
-    if(eb){ drag = {edit: eb.dataset.ev}; return; }                   // 일정 칸: 놓으면 수정 창
+    if(eb){ drag = {edit: eb.dataset.ev, el: eb}; return; }           // 일정 칸: 놓으면 수정 창
+    const ab = e.target.closest('.blk[data-auto]');
+    if(ab){ drag = {auto: ab.dataset.auto, el: ab}; return; }         // 자동 칸(수영 · 식사 · 이동/준비): 놓으면 수정·삭제 창
     const a = minFloor(yOf(e));
     drag = {a, z: a + 60, mouse: e.pointerType === 'mouse', moved: false};
     if(drag.mouse){ e.preventDefault(); showGhost(drag.a, Math.min(T1*60, drag.z)); }
@@ -2160,7 +2279,7 @@ function addEvent(rawTitle, all, startHM, endHM){
     if(!drag) return;
     const d = drag; drag = null;
     if(!track() || (!d.mouse && !track().contains(e.target))){ clearGhost(); return; }
-    if(d.edit){ openEdit(d.edit); return; }
+    if(d.edit || d.auto){ if(d.edit) openEdit(d.edit); else openAuto(d.auto); d.el.classList.add('sel'); return; }   // 고르는 칸은 흰 테두리로 표시
     const [a, z] = d.moved ? span(d.a, minAt(yOf(e))) : [d.a, Math.min(T1*60, d.a + 60)];
     open(a, z);
   });
@@ -2174,10 +2293,35 @@ function addEvent(rawTitle, all, startHM, endHM){
     $('#tpStart').value = fmtTime(s); $('#tpEnd').value = fmtTime(en);   // 입력칸엔 실제 시간
     setTimeout(() => $('#tpTitle').select(), 40);
   };
+  // 자동 칸 클릭 → 이 날 그 칸의 시간·이름으로 채운 창. 이동·준비는 지우기만 (시간은 일정에 맞춰 자동)
+  const AUTO_NAME = {swim:'수영', breakfast:'아침', lunch:'점심', dinner:'저녁'};
+  const openAuto = id => {
+    const {slots} = timeline(openKey), idx = [];
+    slots.forEach((x, j) => { if(x && autoIdOf(x) === id) idx.push(j); });
+    if(!idx.length) return;
+    const first = slots[idx[0]], a = T0*60 + idx[0]*SLOT, z = T0*60 + (idx[idx.length-1] + 1)*SLOT;
+    open(a, z, null, id);
+    if(id.startsWith('buf:')){
+      const ev = S.events.find(x => x.id === id.slice(4));
+      $('#tpTitle').value = '이동·준비 (' + (ev ? ev.title : '수영') + ') · 시간은 일정에 맞춰 자동';
+    } else { $('#tpTitle').value = first.label; setTimeout(() => $('#tpTitle').select(), 40); }
+  };
+  const toH = v => { const [h, m] = v.split(':').map(Number); return h + m/60; };
+  $('#tpReset').onclick = () => {
+    if(!editAuto) return;
+    setAuto(openKey, editAuto, undefined); close(); save(); render(); openDay(openKey); toast('원래 시간으로 되돌렸어요');
+  };
   $('#tpForm').onsubmit = e => {
     e.preventDefault();
     const s = $('#tpStart').value, en = $('#tpEnd').value;
     if(!s || !en) return;
+    if(editAuto){
+      const a = toH(s), z = toH(en), t = $('#tpTitle').value.trim();
+      if(z <= a){ toast('끝나는 시간이 시작보다 늦어야 해요'); return; }
+      setAuto(openKey, editAuto, Object.assign({a, z}, t && t !== AUTO_NAME[editAuto] ? {t} : {}));
+      close(); save(); render(); openDay(openKey); toast('이 날만 시간을 바꿨어요');
+      return;
+    }
     if(editId){
       const ev = S.events.find(x => x.id === editId), title = $('#tpTitle').value.trim();
       if(!ev || !title) return;
@@ -2193,6 +2337,11 @@ function addEvent(rawTitle, all, startHM, endHM){
     if(addEvent($('#tpTitle').value, false, s, en)) close();
   };
   $('#tpDel').onclick = () => {
+    if(editAuto){
+      const id = editAuto, nm = id.startsWith('buf:') ? '이동·준비 시간' : (AUTO_NAME[id] || '칸');
+      setAuto(openKey, id, false); close(); save(); render(); openDay(openKey); toast('이 날 ' + nm + '을 지웠어요 (‘지운 자동 칸 되살리기’로 복구)');
+      return;
+    }
     const ev = S.events.find(x => x.id === editId); if(!ev) return close();
     rememberOverride(ev, {deleted:true});
     S.events = S.events.filter(x => x.id !== ev.id); close(); save(); render(); openDay(openKey); toast('일정을 삭제했어요');
@@ -2808,6 +2957,8 @@ function pbPreview(){
   const txt = pbText.value, hint = $('#pbHint');
   if(!txt.trim()){ hint.innerHTML = pbHintDefault; hint.className = 'pb-hint'; return; }
   if(UNDO_RX.test(txt)){ hint.className = 'pb-hint'; hint.textContent = cleanupBackup ? '↩︎ 방금 바꾼 것을 되돌려요 — Enter' : '되돌릴 변경이 없어요'; return; }
+  const g = parseGoal(txt);
+  if(g){ hint.className = g.err ? 'pb-hint warn-hint' : 'pb-hint'; hint.textContent = g.err ? g.err : `🎯 ${goalText(g)}(으)로 목표를 바꿔요 — Enter`; return; }
   if(isEditCmd(txt)){ hint.className = 'pb-hint'; hint.textContent = '✏️ 말로 수정 — Enter를 누르면 AI가 고칠 일정을 찾아서 반영 전에 보여 줘요'; return; }
   const c = parseCleanup(txt);
   if(c){
@@ -2829,6 +2980,8 @@ $('#promptBar').onsubmit = e => {
   e.preventDefault();
   const txt = pbText.value; if(!txt.trim()) return;
   if(UNDO_RX.test(txt)){ if(cleanupBackup){ undoCleanup(); pbText.value = ''; pbPreview(); } else toast('되돌릴 변경이 없어요'); return; }
+  const g = parseGoal(txt);
+  if(g){ if(applyGoal(g)){ pbText.value = ''; pbPreview(); } return; }
   if(isEditCmd(txt)){ runEditCommand(txt.trim()).then(ok => { if(ok){ pbText.value = ''; pbPreview(); } }); return; }
   const c = parseCleanup(txt);
   if(c){ if(runCleanup(c.y, c.m, c.mode)){ pbText.value = ''; pbPreview(); } return; }
@@ -2882,12 +3035,15 @@ function dpPreview(){
   hint.className = 'dp-hint';
   if(!txt){ hint.textContent = '날짜를 안 적으면 이 날에 넣어요. ‘삭제·지워’를 붙이면 이 날 일정 중 맞는 걸 지워요. 모임은 준비·이동 시간이 자동으로 붙어요.'; return; }
   if(UNDO_RX.test(txt)){ hint.textContent = cleanupBackup ? '↩︎ 방금 바꾼 것을 되돌려요 — Enter' : '되돌릴 변경이 없어요'; return; }
+  const g = parseGoal(txt);
+  if(g){ hint.textContent = g.err ? g.err : `🎯 ${goalText(g)}(으)로 목표를 바꿔요 — Enter`; return; }
   if(DP_DEL_RX.test(txt)){
     const t = dpTargets(txt);
     hint.className = 'dp-hint warn';
+    if(!t.list.length && /수영/.test(txt) && timeline(openKey).swim){ hint.textContent = '🗑 이 날 자동 수영(과 앞뒤 이동)을 지워요 — Enter'; return; }
     hint.textContent = t.vague ? '🗑 무엇을 지울지 이름이나 시간을 적어 주세요 (예: 배드민턴 삭제, 3시 일정 지워, 전부 지워줘)'
       : t.list.length ? `🗑 ${t.list.length}개 삭제: ${t.list.slice(0, 3).map(ev => `${evTime(ev)} ${ev.title}`).join(' · ')}${t.list.length > 3 ? ` 외 ${t.list.length - 3}개` : ''} — Enter`
-      : '지울 일정을 찾지 못했어요 (평일 아침 수영처럼 자동으로 들어간 루틴은 지울 수 없어요)';
+      : '지울 일정을 찾지 못했어요';
     return;
   }
   if(isEditCmd(txt)){ hint.textContent = '✏️ 말로 수정 — Enter를 누르면 AI가 고칠 일정을 찾아서 보여 줘요'; return; }
@@ -2903,8 +3059,11 @@ $('#dayPb').onsubmit = e => {
   const inp = $('#dpText'), txt = inp.value.trim(); if(!txt) return;
   const done = () => { inp.value = ''; dpPreview(); };
   if(UNDO_RX.test(txt)){ if(cleanupBackup){ undoCleanup(); openDay(openKey); done(); } else toast('되돌릴 변경이 없어요'); return; }
+  const g = parseGoal(txt);
+  if(g){ if(applyGoal(g)) done(); return; }
   if(DP_DEL_RX.test(txt)){
     const t = dpTargets(txt);
+    if(!t.list.length && /수영/.test(txt) && timeline(openKey).swim){ setAuto(openKey, 'swim', false); save(); render(); openDay(openKey); done(); toast('이 날 수영을 지웠어요 (‘지운 자동 칸 되살리기’로 복구)'); return; }
     if(t.vague){ toast('무엇을 지울지 이름이나 시간을 적어 주세요'); return; }
     if(!t.list.length){ toast('지울 일정을 찾지 못했어요'); return; }
     if(t.list.length > 1 && !confirm(`이 일정 ${t.list.length}개를 지울까요?\n\n${t.list.map(ev => `${evTime(ev)} ${ev.title}`).join('\n')}`)) return;
